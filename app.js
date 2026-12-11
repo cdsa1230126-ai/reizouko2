@@ -1365,7 +1365,7 @@ function closeSettingsModal() {
 
 document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
 
-// --- 初回スポットライトチュートリアル ---
+// --- 初回スポットライトチュートリアル（座標追従・iOS Safari完全対応） ---
 const TUTORIAL_STEPS = [
   {
     targetId: 'storage-filters',
@@ -1384,10 +1384,21 @@ const TUTORIAL_STEPS = [
   }
 ];
 
-function clearSpotlight() {
-  document.querySelectorAll('.spotlight-target').forEach(el => el.classList.remove('spotlight-target'));
-  const header = document.querySelector('header');
-  if (header) header.classList.remove('tutorial-header-boost');
+function updateSpotlightPosition() {
+  const overlay = document.getElementById('tutorial-overlay');
+  const box = document.getElementById('tutorial-spotlight-box');
+  if (!overlay || overlay.classList.contains('hidden') || !box) return;
+
+  const step = TUTORIAL_STEPS[state.ui.tutorialStep];
+  const target = step ? document.getElementById(step.targetId) : null;
+  if (!target) return;
+
+  const rect = target.getBoundingClientRect();
+  const pad = 5;
+  box.style.top = `${Math.max(4, rect.top - pad)}px`;
+  box.style.left = `${Math.max(4, rect.left - pad)}px`;
+  box.style.width = `${rect.width + pad * 2}px`;
+  box.style.height = `${rect.height + pad * 2}px`;
 }
 
 function startTutorial() {
@@ -1399,25 +1410,21 @@ function startTutorial() {
 }
 
 function renderTutorialStep() {
-  clearSpotlight();
   const idx = state.ui.tutorialStep;
   const step = TUTORIAL_STEPS[idx];
   const target = document.getElementById(step.targetId);
-  if (target) {
-    // ターゲットがヘッダー内にある場合、ヘッダーの重なり順を引き上げる
-    const parentHeader = target.closest('header');
-    if (parentHeader) {
-      parentHeader.classList.add('tutorial-header-boost');
-    }
-    target.classList.add('spotlight-target');
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
 
   document.getElementById('tut-step-badge').textContent = `STEP ${idx + 1} / ${TUTORIAL_STEPS.length}`;
   document.getElementById('tut-title').textContent = step.title;
   document.getElementById('tut-desc').textContent = step.desc;
   document.getElementById('tut-prev-btn').style.visibility = idx === 0 ? 'hidden' : 'visible';
   document.getElementById('tut-next-btn').textContent = idx === TUTORIAL_STEPS.length - 1 ? '完了して始める' : '次へ進む';
+
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    updateSpotlightPosition();
+    setTimeout(updateSpotlightPosition, 250);
+  }
 }
 
 function nextTutorialStep() {
@@ -1437,11 +1444,13 @@ function prevTutorialStep() {
 }
 
 function endTutorial() {
-  clearSpotlight();
   document.getElementById('tutorial-overlay').classList.add('hidden');
   state.settings.tutorialDone = true;
   saveAll();
 }
+
+window.addEventListener('resize', updateSpotlightPosition);
+window.addEventListener('scroll', updateSpotlightPosition, { passive: true });
 
 // --- ナビゲーション（PC上部タブ＆スマホ下部ボトムバー連動） ---
 function switchTab(tabName) {

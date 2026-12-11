@@ -25,13 +25,8 @@ html, body {
   scrollbar-width: none;
 }
 
-/* チュートリアルでヘッダー内要素を光らせる際の重なり順補正 */
-header.tutorial-header-boost {
-  z-index: 80 !important;
-}
-
-/* スポットライトチュートリアル */
-@keyframes pulse-ring {
+/* iOS Safariでも確実に切り抜かれるスポットライトボックス */
+@keyframes spotlight-pulse {
   0% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.95), 0 0 0 9999px rgba(15, 23, 42, 0.72);
   }
@@ -43,11 +38,8 @@ header.tutorial-header-boost {
   }
 }
 
-.spotlight-target {
-  position: relative;
-  z-index: 85 !important;
-  animation: pulse-ring 2s infinite;
-  border-radius: 0.75rem;
+#tutorial-spotlight-box {
+  animation: spotlight-pulse 2s infinite;
 }
 
 #barcode-reader video {

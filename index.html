@@ -35,7 +35,7 @@
         </div>
       </div>
 
-      <!-- コントロール群（スマホでも押しやすいサイズ） -->
+      <!-- コントロール群 -->
       <div class="flex items-center gap-1.5 shrink-0">
         <select id="char-select" aria-label="キャラクター選択" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500">
           <option value="elder">🧙‍♂️ 長老</option>
@@ -54,7 +54,7 @@
       </div>
     </div>
 
-    <!-- PC用上部ナビゲーションタブ（スマホでは非表示にして下部固定バーを使用） -->
+    <!-- PC用上部ナビゲーションタブ -->
     <nav class="hidden md:flex max-w-5xl mx-auto px-5 gap-2 border-t border-slate-100">
       <button data-tab="inventory" class="nav-tab active flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-600">
         <i data-lucide="refrigerator" class="w-4 h-4"></i>
@@ -82,13 +82,11 @@
 
     <!-- 1. 在庫一覧タブ -->
     <section id="tab-inventory" class="tab-panel space-y-3.5">
-      <!-- 二重買い防止・リアルタイム検索 -->
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
         <input type="text" id="inv-search-input" placeholder="買い物中の二重買い防止検索（例: 卵、醤油、牛乳...）" class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-sm text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
 
-      <!-- フィルター＆レイアウト切替バー -->
       <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="storage-filters">
           <button data-storage="ALL" class="storage-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white">すべて</button>
@@ -118,11 +116,10 @@
         </div>
       </div>
 
-      <!-- 在庫コンテナ -->
       <div id="inventory-container" class="space-y-2.5"></div>
     </section>
 
-    <!-- 2. 食材登録タブ（4通りの登録方法・すべてAPI不要） -->
+    <!-- 2. 食材登録タブ -->
     <section id="tab-register" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
         <button data-reg="master" class="reg-mode-btn active py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5">
@@ -196,8 +193,8 @@
         </div>
 
         <div class="flex gap-2">
-          <input type="text" id="manual-jan-input" inputmode="numeric" placeholder="JANコード入力（例: 4902102072618）" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button id="btn-lookup-jan" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
+          <input type="text" id="manual-jan-input" inputmode="numeric" placeholder="JANコード入力（例: 4902102072618）" class="min-w-0 flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btn-lookup-jan" class="shrink-0 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
             検索
           </button>
         </div>
@@ -265,7 +262,7 @@
             <button type="submit" class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">
               在庫に登録する
             </button>
-            <button type="button" id="btn-bc-to-shopping" class="py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow">
+            <button type="button" id="btn-bc-to-shopping" class="shrink-0 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow">
               + 買い物
             </button>
           </div>
@@ -394,11 +391,11 @@
       </form>
     </section>
 
-    <!-- 3. 買い物リストタブ -->
+    <!-- 3. 買い物リストタブ（スマホ画面幅はみ出し防止済み） -->
     <section id="tab-shopping" class="tab-panel hidden space-y-4">
-      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex gap-2">
-        <input type="text" id="shop-quick-name" placeholder="買うものを追加（例: 牛乳 1本）" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <button id="shop-quick-add-btn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
+      <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2">
+        <input type="text" id="shop-quick-name" placeholder="買うものを追加（例: 牛乳 1本）" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <button id="shop-quick-add-btn" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
           + 追加
         </button>
       </div>
@@ -447,7 +444,7 @@
 
   </main>
 
-  <!-- ==================== スマホ用下部固定ナビゲーションバー（親指操作用） ==================== -->
+  <!-- ==================== スマホ用下部固定ナビゲーションバー ==================== -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] pb-safe">
     <div class="grid grid-cols-4 h-16">
       <button data-tab="inventory" class="nav-tab-mobile active flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold relative">
@@ -573,10 +570,13 @@
     </div>
   </div>
 
-  <!-- ==================== 初回スポットライトチュートリアル（重なり修正済み） ==================== -->
-  <div id="tutorial-overlay" class="fixed inset-0 z-[90] hidden pointer-events-none">
-    <!-- 最前面（z-[100]）に配置し、暗転影の上に明るく表示 -->
-    <div id="tutorial-card" class="pointer-events-auto fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] bg-white rounded-2xl p-5 shadow-2xl border-2 border-emerald-500 space-y-3">
+  <!-- ==================== 初回スポットライトチュートリアル（iOS Safari完全対応版） ==================== -->
+  <div id="tutorial-overlay" class="fixed inset-0 z-[90] hidden">
+    <!-- ターゲット要素の座標に自動追従するスポットライト枠（これ自身の巨大な影で周囲を暗転させる） -->
+    <div id="tutorial-spotlight-box" class="fixed pointer-events-none rounded-xl border-2 border-emerald-400 transition-all duration-300"></div>
+
+    <!-- 最前面の操作ガイドカード -->
+    <div id="tutorial-card" class="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] bg-white rounded-2xl p-5 shadow-2xl border-2 border-emerald-500 space-y-3">
       <div class="flex items-center justify-between">
         <span id="tut-step-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">STEP 1 / 3</span>
         <button onclick="endTutorial()" class="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1">スキップ</button>
