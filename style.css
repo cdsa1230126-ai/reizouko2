@@ -1,9 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
 
-body {
+* {
+  touch-action: manipulation;
+}
+
+html, body {
   font-family: 'Noto Sans JP', sans-serif;
   background-color: #f8fafc;
   -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 /* iPhone下部セーフエリア対応 */
@@ -20,10 +25,15 @@ body {
   scrollbar-width: none;
 }
 
-/* スポットライトチュートリアル（背景色を上書きせず、カードの下層z-indexで暗転させる） */
+/* チュートリアルでヘッダー内要素を光らせる際の重なり順補正 */
+header.tutorial-header-boost {
+  z-index: 80 !important;
+}
+
+/* スポットライトチュートリアル */
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.85), 0 0 0 9999px rgba(15, 23, 42, 0.72);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.95), 0 0 0 9999px rgba(15, 23, 42, 0.72);
   }
   70% {
     box-shadow: 0 0 0 10px rgba(16, 185, 129, 0), 0 0 0 9999px rgba(15, 23, 42, 0.72);
@@ -35,7 +45,7 @@ body {
 
 .spotlight-target {
   position: relative;
-  z-index: 45 !important;
+  z-index: 85 !important;
   animation: pulse-ring 2s infinite;
   border-radius: 0.75rem;
 }

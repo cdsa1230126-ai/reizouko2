@@ -1386,6 +1386,8 @@ const TUTORIAL_STEPS = [
 
 function clearSpotlight() {
   document.querySelectorAll('.spotlight-target').forEach(el => el.classList.remove('spotlight-target'));
+  const header = document.querySelector('header');
+  if (header) header.classList.remove('tutorial-header-boost');
 }
 
 function startTutorial() {
@@ -1402,6 +1404,11 @@ function renderTutorialStep() {
   const step = TUTORIAL_STEPS[idx];
   const target = document.getElementById(step.targetId);
   if (target) {
+    // ターゲットがヘッダー内にある場合、ヘッダーの重なり順を引き上げる
+    const parentHeader = target.closest('header');
+    if (parentHeader) {
+      parentHeader.classList.add('tutorial-header-boost');
+    }
     target.classList.add('spotlight-target');
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
