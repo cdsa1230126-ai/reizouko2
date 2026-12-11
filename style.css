@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+
+body {
+  font-family: 'Noto Sans JP', sans-serif;
+  background-color: #f8fafc;
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7), 0 0 0 9999px rgba(15, 23, 42, 0.78);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0), 0 0 0 9999px rgba(15, 23, 42, 0.78);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0), 0 0 0 9999px rgba(15, 23, 42, 0.78);
+  }
+}
+
+.spotlight-target {
+  position: relative;
+  z-index: 60 !important;
+  animation: pulse-ring 2s infinite;
+  border-radius: 0.75rem;
+  background-color: white;
+}
+
+#barcode-reader video {
+  border-radius: 0.75rem;
+  width: 100% !important;
+  object-fit: cover;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
