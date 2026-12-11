@@ -12,7 +12,7 @@ const CHARACTERS = {
   elder: {
     name: '長老モード',
     avatar: '🧙‍♂️',
-    greet: 'ようこそ！API不要でサクサク動く冷蔵庫管理じゃぞ。',
+    greet: 'ようこそ！スマホでもPCでもサクサク管理するんじゃぞ。',
     phrases: {
       added: (name) => `${name}を冷蔵庫に収めたぞ。大切に使うんじゃ。`,
       opened: (name, newExp) => `${name}を開封したか！期限を${newExp}に早めておいたぞ。`,
@@ -29,7 +29,7 @@ const CHARACTERS = {
   prof: {
     name: '博士モード',
     avatar: '🔬',
-    greet: 'ふむ、ローカル演算エンジンで冷蔵庫の在庫を最適化するである。',
+    greet: 'ふむ、マルチデバイス対応エンジンで在庫を最適化するである。',
     phrases: {
       added: (name) => `${name}のデータベース登録が完了したである。`,
       opened: (name, newExp) => `${name}の開封を検知。酸化を考慮し期限を${newExp}へ再計算したである。`,
@@ -46,7 +46,7 @@ const CHARACTERS = {
   merchant: {
     name: '商人モード',
     avatar: '💰',
-    greet: 'いらっしゃいませ！通信費ゼロで食材を無駄なく回しましょうですよ！',
+    greet: 'いらっしゃいませ！スマホ片手に二重買い防止しましょうですよ！',
     phrases: {
       added: (name) => `毎度あり！${name}をバッチリ在庫に入れましたですよ！`,
       opened: (name, newExp) => `${name}を開封ですね！新鮮なうちに使い切れるよう期限を${newExp}にしましたですよ！`,
@@ -62,7 +62,6 @@ const CHARACTERS = {
   }
 };
 
-// 充実の定番食材マスター辞書（検索・ワンタップ登録・ローカルOCR照合兼用）
 const DEFAULT_MASTER_FOODS = [
   { name: '卵', keywords: ['卵', 'たまご', 'タマゴ', '玉子'], category: '卵・乳製品', storage: '冷蔵', unit: '個', qty: 10, days: 14, expiryType: 'best_before' },
   { name: '牛乳', keywords: ['牛乳', 'ミルク', 'おいしい牛乳'], category: '卵・乳製品', storage: '冷蔵', unit: 'ml', qty: 1000, days: 7, expiryType: 'best_before' },
@@ -102,7 +101,6 @@ const DEFAULT_MASTER_FOODS = [
   { name: 'ケチャップ', keywords: ['ケチャップ'], category: '調味料・油', storage: '冷蔵', unit: 'g', qty: 500, days: 90, expiryType: 'best_before' }
 ];
 
-// 内蔵ローカルレシピデータベース（気分別・在庫キーワードマッチング用）
 const LOCAL_RECIPE_BOOK = [
   {
     title: '鶏もも肉とキャベツのさっぱり蒸し',
@@ -299,26 +297,23 @@ function showToast(msg) {
   document.getElementById('toast-msg').textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(el._timer);
-  el._timer = setTimeout(() => el.classList.add('hidden'), 3500);
+  el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
-// --- ローカル日付パーサー（OCRテキストからYYYY-MM-DDを抽出） ---
+// --- ローカル日付パーサー ---
 function extractDateFromText(text) {
   const normalized = text
     .replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0))
     .replace(/\s+/g, '');
 
-  // 1. YYYY年MM月DD日 / YYYY.MM.DD / YYYY/MM/DD / YYYY-MM-DD
   let m = normalized.match(/(20\d{2})[年\.\/\-](\d{1,2})[月\.\/\-](\d{1,2})/);
   if (m) {
     return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
   }
-  // 2. 2桁年 YY.MM.DD / YY/MM/DD (例: 26.12.25)
   m = normalized.match(/(?:^|[^\d])([2-3]\d)[\.\/\-](\d{1,2})[\.\/\-](\d{1,2})/);
   if (m) {
     return `20${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
   }
-  // 3. 年月のみ YYYY.MM / YYYY/MM
   m = normalized.match(/(20\d{2})[年\.\/\-](\d{1,2})/);
   if (m) {
     const lastDay = new Date(Number(m[1]), Number(m[2]), 0).getDate();
@@ -327,7 +322,7 @@ function extractDateFromText(text) {
   return null;
 }
 
-// --- ローカルOCR（Tesseract.js：外部API不要でブラウザ内実行） ---
+// --- ローカルOCR（Tesseract.js：外部API不要） ---
 async function scanExpiryDateLocalOCR(event, targetInputId) {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -336,7 +331,7 @@ async function scanExpiryDateLocalOCR(event, targetInputId) {
     return;
   }
 
-  showToast('ブラウザ内でパッケージの日付を読み取り中...');
+  showToast('端末内でパッケージの日付を読み取り中...');
   try {
     const result = await Tesseract.recognize(file, 'eng+jpn');
     const extracted = extractDateFromText(result.data.text);
@@ -367,8 +362,8 @@ function renderHeader() {
     ? '<i data-lucide="volume-2" class="w-4 h-4"></i>'
     : '<i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i>';
 
-  document.getElementById('badge-inv-count').textContent = state.inventory.length;
-  document.getElementById('badge-shop-count').textContent = state.shopping.length;
+  document.querySelectorAll('.badge-inv-count').forEach(el => el.textContent = state.inventory.length);
+  document.querySelectorAll('.badge-shop-count').forEach(el => el.textContent = state.shopping.length);
 }
 
 function renderInventory() {
@@ -392,28 +387,28 @@ function renderInventory() {
   items.sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
 
   if (state.ui.viewMode === 'grid') {
-    container.className = 'grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3';
+    container.className = 'grid grid-cols-2 sm:grid-cols-3 gap-2.5';
   } else {
     container.className = 'space-y-2.5';
   }
 
   if (items.length === 0) {
     container.className = 'bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400';
-    container.innerHTML = '該当する在庫食材がありません。「食材登録」タブから追加してください。';
+    container.innerHTML = '該当する在庫食材がありません。「登録」から追加してください。';
     return;
   }
 
   container.innerHTML = items.map(item => {
     const diff = getDaysDiff(item.expiry);
     let cardColor = 'bg-white border-slate-200';
-    let badgeHtml = `<span class="text-xs font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">あと${diff}日</span>`;
+    let badgeHtml = `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700">あと${diff}日</span>`;
 
     if (diff < 0) {
       cardColor = 'bg-rose-50 border-rose-400 ring-1 ring-rose-300';
-      badgeHtml = `<span class="text-xs font-black px-2 py-0.5 rounded-md bg-rose-600 text-white">期限切れ (${Math.abs(diff)}日超過)</span>`;
+      badgeHtml = `<span class="text-[11px] font-black px-2 py-0.5 rounded-md bg-rose-600 text-white">期限切れ (${Math.abs(diff)}日超過)</span>`;
     } else if (diff <= 2) {
       cardColor = 'bg-amber-50 border-amber-400 ring-1 ring-amber-300';
-      badgeHtml = `<span class="text-xs font-black px-2 py-0.5 rounded-md bg-amber-500 text-white">${diff === 0 ? '今日まで！' : `あと${diff}日`}</span>`;
+      badgeHtml = `<span class="text-[11px] font-black px-2 py-0.5 rounded-md bg-amber-500 text-white">${diff === 0 ? '今日まで！' : `あと${diff}日`}</span>`;
     }
 
     const storageIcon = { '冷蔵': '❄️', '冷凍': '🧊', '野菜室': '🥬', '常温': '📦' }[item.storage] || '📦';
@@ -426,16 +421,18 @@ function renderInventory() {
 
     const openBadge = item.opened
       ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">🔓 開封済</span>'
-      : `<button onclick="markAsOpened('${item.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 hover:bg-orange-100 text-sky-700 hover:text-orange-700 border border-sky-200 transition" title="タップで開封済にして期限を自動短縮">🔒 未開封</button>`;
+      : `<button onclick="markAsOpened('${item.id}')" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 hover:bg-orange-100 text-sky-700 hover:text-orange-700 border border-sky-200 transition">🔒 未開封</button>`;
+
+    const isGrid = state.ui.viewMode === 'grid';
 
     return `
-      <div class="${cardColor} border rounded-2xl p-3.5 shadow-sm transition flex ${state.ui.viewMode === 'grid' ? 'flex-col justify-between gap-3' : 'flex-col sm:flex-row sm:items-center justify-between gap-3'}">
+      <div class="${cardColor} border rounded-2xl p-3.5 shadow-sm transition flex ${isGrid ? 'flex-col justify-between gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3'}">
         <div class="space-y-1.5">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="toggleFav('${item.id}')" class="text-base leading-none hover:scale-110 transition" title="お気に入り切替">
+            <button onclick="toggleFav('${item.id}')" class="text-base leading-none hover:scale-110 transition">
               ${item.fav ? '⭐' : '☆'}
             </button>
-            <span class="font-bold text-slate-900 text-sm sm:text-base">${item.name}</span>
+            <span class="font-bold text-slate-900 ${isGrid ? 'text-sm' : 'text-base'}">${item.name}</span>
             <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${storageIcon} ${item.storage}</span>
             ${openBadge}
           </div>
@@ -448,15 +445,15 @@ function renderInventory() {
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 self-end sm:self-center">
-          <button onclick="quickConsumeOne('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="1単位消費">
+        <div class="flex items-center gap-1.5 ${isGrid ? 'justify-between pt-1 border-t border-slate-100' : 'self-end sm:self-center'}">
+          <button onclick="quickConsumeOne('${item.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 text-xs font-bold transition">
             -1
           </button>
-          <button onclick="openConsumeModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1">
+          <button onclick="openConsumeModal('${item.id}')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-1">
             <i data-lucide="utensils" class="w-3.5 h-3.5"></i>
             <span>使う・計量</span>
           </button>
-          <button onclick="deleteInventory('${item.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="削除">
+          <button onclick="deleteInventory('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="削除">
             <i data-lucide="trash-2" class="w-4 h-4"></i>
           </button>
         </div>
@@ -488,16 +485,16 @@ function renderMasterFoods() {
   const filtered = getFilteredMasterFoods();
   container.innerHTML = filtered.map((f, idx) => `
     <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
-      <div>
-        <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
-          <span>${f.name}</span>
-          ${f.isLearned ? '<span class="text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">履歴</span>' : ''}
+      <div class="min-w-0">
+        <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5 truncate">
+          <span class="truncate">${f.name}</span>
+          ${f.isLearned ? '<span class="shrink-0 text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">履歴</span>' : ''}
         </div>
         <div class="text-[11px] text-slate-500">${f.storage} / ${f.qty}${f.unit} / 目安${f.days}日</div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="addFromMaster(${idx}, 'inv')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ 在庫</button>
-        <button onclick="addFromMaster(${idx}, 'shop')" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">+ 買い物</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="addFromMaster(${idx}, 'inv')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ 在庫</button>
+        <button onclick="addFromMaster(${idx}, 'shop')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">+ 買い物</button>
       </div>
     </div>
   `).join('');
@@ -511,16 +508,16 @@ function renderShopping() {
   }
   container.innerHTML = state.shopping.map(item => `
     <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
-      <div>
-        <div class="font-bold text-sm text-slate-900">${item.name}</div>
+      <div class="min-w-0">
+        <div class="font-bold text-sm text-slate-900 truncate">${item.name}</div>
         <div class="text-xs text-slate-500">目安: ${item.qty || 1}${item.unit || '個'} ・ <span class="text-amber-600 font-medium">${item.reason || 'リスト追加'}</span></div>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="openMoveToInvModal('${item.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1">
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openMoveToInvModal('${item.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1">
           <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
           <span>在庫へ</span>
         </button>
-        <button onclick="deleteShopping('${item.id}')" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+        <button onclick="deleteShopping('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
           <i data-lucide="trash-2" class="w-4 h-4"></i>
         </button>
       </div>
@@ -546,7 +543,7 @@ function renderSavedRecipes() {
           </div>
           <h4 class="font-bold text-base text-slate-900 mt-1">${r.title}</h4>
         </div>
-        <button onclick="deleteSavedRecipe('${r.id}')" class="p-1.5 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        <button onclick="deleteSavedRecipe('${r.id}')" class="p-2 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
       </div>
       <p class="text-xs text-slate-600"><strong>材料目安:</strong> ${r.usedIngredients}</p>
       <div class="text-xs text-slate-700 whitespace-pre-line bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">${r.steps}</div>
@@ -636,7 +633,7 @@ function quickConsumeOne(id) {
 function openConsumeModal(id) {
   const item = state.inventory.find(i => i.id === id);
   if (!item) return;
-  document.getElementById('consume-modal-title').textContent = `「${item.name}」を使う（現在: ${item.qty}${item.unit}）`;
+  document.getElementById('consume-modal-title').textContent = `「${item.name}」を使う（残: ${item.qty}${item.unit}）`;
 
   const isRice = item.name.includes('米') && (item.unit === 'kg' || item.unit === 'g');
   const isLiquid = item.unit === 'ml' || item.unit === 'L';
@@ -649,8 +646,8 @@ function openConsumeModal(id) {
       <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
         <div class="text-xs font-bold text-amber-900">🍚 お米の「合」で計量（1合 ＝ 0.15kg 換算）</div>
         <div class="flex gap-2">
-          <input type="number" id="rice-gou-input" step="0.5" min="0.5" value="2" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 text-sm bg-white" />
-          <button onclick="execRiceConsume('${item.id}')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+          <input type="number" id="rice-gou-input" step="0.5" min="0.5" value="2" class="flex-1 px-3 py-2.5 rounded-xl border border-amber-300 text-base sm:text-sm bg-white" />
+          <button onclick="execRiceConsume('${item.id}')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
             合分を消費
           </button>
         </div>
@@ -663,10 +660,10 @@ function openConsumeModal(id) {
       <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 space-y-2">
         <div class="text-xs font-bold text-sky-900">🥄 ワンタップ計量スプーン</div>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="execSpoonConsume('${item.id}', 15)" class="py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">
+          <button onclick="execSpoonConsume('${item.id}', 15)" class="py-3 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm">
             大さじ1（15ml）
           </button>
-          <button onclick="execSpoonConsume('${item.id}', 5)" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
+          <button onclick="execSpoonConsume('${item.id}', 5)" class="py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">
             小さじ1（5ml）
           </button>
         </div>
@@ -678,13 +675,13 @@ function openConsumeModal(id) {
     <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
       <div class="text-xs font-bold text-slate-700">${isWeightOrVol ? `数値指定で消費（${item.unit}単位）` : `数量を指定して消費（${item.unit}）`}</div>
       <div class="flex gap-2">
-        <input type="number" id="custom-consume-val" step="0.01" min="0.01" max="${item.qty}" value="${isWeightOrVol ? Math.min(100, item.qty) : 1}" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white" />
-        <button onclick="execCustomConsume('${item.id}')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+        <input type="number" id="custom-consume-val" step="0.01" min="0.01" max="${item.qty}" value="${isWeightOrVol ? Math.min(100, item.qty) : 1}" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white" />
+        <button onclick="execCustomConsume('${item.id}')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
           消費する
         </button>
       </div>
     </div>
-    <button onclick="consumeAmount('${item.id}', ${item.qty}); closeConsumeModal();" class="w-full py-2.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-bold">
+    <button onclick="consumeAmount('${item.id}', ${item.qty}); closeConsumeModal();" class="w-full py-3 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-bold">
       すべて使い切る（残り0にして買い物リストへ）
     </button>
   `;
@@ -756,11 +753,10 @@ function addInventoryItem(newItem, shouldLearn = true) {
   renderAll();
 }
 
-// --- ローカルルールベースの商品名自動分類（AI API不要） ---
+// --- ローカルルールベースの商品名自動分類 ---
 function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
   const text = `${rawName} ${rawCategories}`.toLowerCase();
 
-  // 1. 内蔵マスター辞書とキーワード照合
   for (const m of DEFAULT_MASTER_FOODS) {
     if (m.keywords && m.keywords.some(k => text.includes(k.toLowerCase()))) {
       return {
@@ -775,7 +771,6 @@ function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
     }
   }
 
-  // 2. キーワードヒューリスティック判定
   let storage = '冷蔵';
   let category = '飲料・その他';
   let days = 14;
@@ -795,7 +790,6 @@ function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
     storage = '常温'; category = '穀物・パン'; days = 120;
   }
 
-  // 容量文字列（例: 500ml, 1L, 300g）の抽出
   const mlMatch = quantityStr.match(/(\d+)\s*ml/i);
   const lMatch = quantityStr.match(/(\d+(?:\.\d+)?)\s*l/i);
   const gMatch = quantityStr.match(/(\d+)\s*g/i);
@@ -806,7 +800,7 @@ function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
   return { name: rawName, storage, category, unit, qty, days, expiryType };
 }
 
-// --- バーコードスキャン＆公開DB照会（APIキー不要） ---
+// --- バーコードスキャン＆公開DB照会 ---
 async function stopBarcodeCamera() {
   const camBox = document.getElementById('barcode-reader-box');
   const startBtn = document.getElementById('btn-start-barcode-cam');
@@ -826,7 +820,7 @@ async function stopBarcodeCamera() {
 
 document.getElementById('btn-start-barcode-cam').addEventListener('click', async () => {
   if (typeof Html5Qrcode === 'undefined') {
-    alert('バーコードスキャナーの読み込みに失敗しました。JANコード手入力をご利用ください。');
+    alert('バーコードスキャナーの読み込みに失敗しました。JANコード入力をご利用ください。');
     return;
   }
   const camBox = document.getElementById('barcode-reader-box');
@@ -844,7 +838,7 @@ document.getElementById('btn-start-barcode-cam').addEventListener('click', async
 
     await html5Qr.start(
       { facingMode: 'environment' },
-      { fps: 10, qrbox: { width: 260, height: 140 } },
+      { fps: 10, qrbox: { width: 250, height: 130 } },
       async (decodedText) => {
         playScanBeep();
         await stopBarcodeCamera();
@@ -855,7 +849,7 @@ document.getElementById('btn-start-barcode-cam').addEventListener('click', async
     );
   } catch (err) {
     await stopBarcodeCamera();
-    alert('カメラを起動できませんでした（HTTPSまたはlocalhost環境で動作します）。\n「画像から読取」またはJANコード手入力をご利用ください。');
+    alert('カメラを起動できませんでした（HTTPSまたはlocalhost環境で動作します）。\n「写真から読取」またはJANコード入力をご利用ください。');
   }
 });
 
@@ -905,10 +899,10 @@ async function lookupBarcodeProduct(janCode) {
 
   statusEl.classList.remove('hidden');
   formEl.classList.add('hidden');
-  statusText.textContent = `JANコード [${janCode}] を公開食品DBとローカル辞書で照会中...`;
+  statusText.textContent = `JANコード [${janCode}] を照会中...`;
 
   let productInfo = state.barcodeCache[janCode] || null;
-  let sourceLabel = 'ローカル学習履歴から取得';
+  let sourceLabel = '学習履歴から取得';
 
   try {
     if (!productInfo) {
@@ -921,7 +915,7 @@ async function lookupBarcodeProduct(janCode) {
           const brand = p.brands ? `${p.brands} ` : '';
           if (rawName) {
             productInfo = inferFoodMetaLocally(`${brand}${rawName}`.trim(), p.categories || '', p.quantity || '');
-            sourceLabel = 'Open Food Facts 公開DB ＋ ローカル判定';
+            sourceLabel = '食品DB ＋ 自動判定';
           }
         }
       } catch (_) {}
@@ -937,7 +931,7 @@ async function lookupBarcodeProduct(janCode) {
         expiryType: 'best_before',
         days: 7
       };
-      sourceLabel = '新規バーコード（商品名を入力してください）';
+      sourceLabel = '新規バーコード（商品名を入力）';
     }
 
     state.barcodeCache[janCode] = productInfo;
@@ -1026,7 +1020,7 @@ function addFromMaster(idx, target) {
   }
 }
 
-// --- ローカルOCRレシート解析（Tesseract.js ＋ 内蔵食材辞書マッチング） ---
+// --- ローカルOCRレシート解析 ---
 document.getElementById('receipt-file-input').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
@@ -1043,7 +1037,7 @@ document.getElementById('receipt-file-input').addEventListener('change', async (
   statusBox.classList.remove('hidden');
   resultWrap.classList.add('hidden');
   progressBar.style.width = '15%';
-  statusText.textContent = 'ブラウザ内蔵OCRでレシート文字を解析中（初回は言語データ読込のため数秒かかります）...';
+  statusText.textContent = '端末内OCRでレシート文字を解析中...';
 
   try {
     const res = await Tesseract.recognize(file, 'jpn', {
@@ -1062,7 +1056,6 @@ document.getElementById('receipt-file-input').addEventListener('change', async (
     const matchedItems = [];
     const seenNames = new Set();
 
-    // レシートの各行から内蔵食材辞書のキーワードと一致する食品を自動抽出（日用品は辞書にないため自然除外）
     lines.forEach(line => {
       for (const food of allMasters) {
         const kws = food.keywords || [food.name];
@@ -1082,11 +1075,10 @@ document.getElementById('receipt-file-input').addEventListener('change', async (
     });
 
     if (matchedItems.length === 0) {
-      // 1件も自動一致しなかった場合でも手動追加できるよう空行を1つ用意
       matchedItems.push({
         name: '', qty: 1, unit: '個', storage: '冷蔵', expiry: addDaysStr(5), expiryType: 'best_before', category: '飲料・その他'
       });
-      showToast('辞書と一致する食材が見つかりませんでした。手動で行を追加・入力できます');
+      showToast('辞書と一致する食材が見つかりませんでした。手動で行を追加できます');
     } else {
       const char = CHARACTERS[state.settings.character];
       speak(char.phrases.scanned(matchedItems.length));
@@ -1107,14 +1099,14 @@ function renderExtractedItems() {
   const list = document.getElementById('ocr-extracted-list');
   list.innerHTML = state.ui.extractedItems.map((item, idx) => `
     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-12 gap-2 items-center">
-      <input type="text" placeholder="食材名" value="${item.name}" onchange="state.ui.extractedItems[${idx}].name=this.value" class="col-span-12 sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white" />
-      <input type="number" step="0.01" value="${item.qty}" onchange="state.ui.extractedItems[${idx}].qty=Number(this.value)" class="col-span-3 sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-      <input type="text" value="${item.unit}" onchange="state.ui.extractedItems[${idx}].unit=this.value" class="col-span-3 sm:col-span-1 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-      <select onchange="state.ui.extractedItems[${idx}].storage=this.value" class="col-span-6 sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+      <input type="text" placeholder="食材名" value="${item.name}" onchange="state.ui.extractedItems[${idx}].name=this.value" class="col-span-12 sm:col-span-4 px-2.5 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-white" />
+      <input type="number" step="0.01" value="${item.qty}" onchange="state.ui.extractedItems[${idx}].qty=Number(this.value)" class="col-span-3 sm:col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+      <input type="text" value="${item.unit}" onchange="state.ui.extractedItems[${idx}].unit=this.value" class="col-span-3 sm:col-span-1 px-2 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+      <select onchange="state.ui.extractedItems[${idx}].storage=this.value" class="col-span-6 sm:col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm bg-white">
         ${['冷蔵', '冷凍', '野菜室', '常温'].map(s => `<option value="${s}" ${item.storage === s ? 'selected' : ''}>${s}</option>`).join('')}
       </select>
-      <input type="date" value="${item.expiry}" onchange="state.ui.extractedItems[${idx}].expiry=this.value" class="col-span-10 sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-      <button onclick="state.ui.extractedItems.splice(${idx},1); renderExtractedItems();" class="col-span-2 sm:col-span-1 text-rose-500 hover:bg-rose-100 p-1.5 rounded-lg flex justify-center">
+      <input type="date" value="${item.expiry}" onchange="state.ui.extractedItems[${idx}].expiry=this.value" class="col-span-10 sm:col-span-2 px-2 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
+      <button onclick="state.ui.extractedItems.splice(${idx},1); renderExtractedItems();" class="col-span-2 sm:col-span-1 text-rose-500 hover:bg-rose-100 p-2 rounded-lg flex justify-center">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
     </div>
@@ -1219,13 +1211,12 @@ document.getElementById('move-to-inv-form').addEventListener('submit', (e) => {
   showToast(`「${name}」を在庫へ移動しました`);
 });
 
-// --- ローカル在庫マッチング献立エンジン（API不要・瞬時提案） ---
+// --- ローカル在庫マッチング献立エンジン ---
 function proposeLocalRecipe(mood) {
   const candidates = LOCAL_RECIPE_BOOK
     .map((r, idx) => ({ ...r, idx }))
     .filter(r => r.mood === mood);
 
-  // 現在の在庫と照合してスコア計算（期限が近い食材・開封済み食材ほど高得点）
   const scored = candidates.map(recipe => {
     let score = 0;
     const matchedFoods = [];
@@ -1241,7 +1232,6 @@ function proposeLocalRecipe(mood) {
       }
     });
 
-    // 同じ気分ボタンを連続で押したときは別レシピも出やすくする
     if (recipe.idx === state.ui.lastRecipeIndex) score -= 5;
     return { ...recipe, score, matchedFoods };
   });
@@ -1271,9 +1261,9 @@ function proposeLocalRecipe(mood) {
         <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-white">${mood}レシピ提案</span>
         <h3 class="font-black text-lg text-slate-900 mt-1">${chosen.title}</h3>
       </div>
-      <button onclick="saveCurrentRecipe()" class="px-3.5 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow flex items-center gap-1 shrink-0">
+      <button onclick="saveCurrentRecipe()" class="px-3.5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow flex items-center gap-1 shrink-0">
         <i data-lucide="heart" class="w-3.5 h-3.5"></i>
-        <span>レシピ保存</span>
+        <span>保存</span>
       </button>
     </div>
     ${matchedBadge}
@@ -1375,7 +1365,7 @@ function closeSettingsModal() {
 
 document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
 
-// --- 初回スポットライトチュートリアル（API設定不要の3ステップ） ---
+// --- 初回スポットライトチュートリアル ---
 const TUTORIAL_STEPS = [
   {
     targetId: 'storage-filters',
@@ -1389,8 +1379,8 @@ const TUTORIAL_STEPS = [
   },
   {
     targetId: 'btn-open-settings',
-    title: '③ データは端末内に自動保存＆バックアップ可能',
-    desc: 'すべてのデータはブラウザに自動保存されます。機種変更や家族への在庫共有は右上の「データ管理」からいつでも行えます！'
+    title: '③ スマホとパソコンでデータ共有も可能',
+    desc: 'データは端末に自動保存されます。スマホとPCでデータを移したいときは「データ管理」からいつでもバックアップ・復元できます！'
   }
 ];
 
@@ -1446,12 +1436,14 @@ function endTutorial() {
   saveAll();
 }
 
-// --- ナビゲーション＆UIイベント設定 ---
+// --- ナビゲーション（PC上部タブ＆スマホ下部ボトムバー連動） ---
 function switchTab(tabName) {
   if (tabName !== 'register') {
     stopBarcodeCamera();
   }
   state.ui.activeTab = tabName;
+
+  // PC上部タブ更新
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const active = btn.dataset.tab === tabName;
     btn.classList.toggle('border-emerald-600', active);
@@ -1459,12 +1451,21 @@ function switchTab(tabName) {
     btn.classList.toggle('border-transparent', !active);
     btn.classList.toggle('text-slate-500', !active);
   });
+
+  // スマホ下部ナビ更新
+  document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle('text-emerald-600', active);
+    btn.classList.toggle('text-slate-500', !active);
+  });
+
   document.querySelectorAll('.tab-panel').forEach(panel => {
     panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
   });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-document.querySelectorAll('.nav-tab').forEach(btn => {
+document.querySelectorAll('.nav-tab, .nav-tab-mobile').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
@@ -1493,8 +1494,8 @@ document.querySelectorAll('.storage-btn').forEach(btn => {
     document.querySelectorAll('.storage-btn').forEach(b => {
       const isAct = b.dataset.storage === state.ui.storageFilter;
       b.className = isAct
-        ? 'storage-btn active px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white'
-        : 'storage-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        ? 'storage-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white'
+        : 'storage-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
     });
     renderInventory();
   });
@@ -1506,8 +1507,8 @@ document.querySelectorAll('.mcat-btn').forEach(btn => {
     document.querySelectorAll('.mcat-btn').forEach(b => {
       const isAct = b.dataset.mcat === state.ui.masterCatFilter;
       b.className = isAct
-        ? 'mcat-btn active px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white'
-        : 'mcat-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600';
+        ? 'mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
+        : 'mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
     });
     renderMasterFoods();
   });
@@ -1515,7 +1516,7 @@ document.querySelectorAll('.mcat-btn').forEach(btn => {
 
 document.getElementById('fav-filter-btn').addEventListener('click', (e) => {
   state.ui.favOnly = !state.ui.favOnly;
-  e.currentTarget.classList.toggle('bg-amber-400', state.ui.favOnly);
+  e.currentTarget.classList.toggle('bg-amber-500', state.ui.favOnly);
   e.currentTarget.classList.toggle('text-white', state.ui.favOnly);
   renderInventory();
 });
