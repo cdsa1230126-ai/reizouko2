@@ -1,4 +1,6 @@
-// --- 定数・マスタデータ（すべてローカル内蔵・APIキー不要） ---
+// app.js — スマート冷蔵庫マネージャー メインロジック
+// ※ 食材マスター (DEFAULT_MASTER_FOODS / MASTER_CATEGORIES) と献立データ (LOCAL_RECIPE_BOOK) は food_data.js から読み込みます
+
 const STORAGE_KEYS = {
   INVENTORY: 'sfm_local_inventory_v1',
   SHOPPING: 'sfm_local_shopping_v1',
@@ -10,7 +12,8 @@ const STORAGE_KEYS = {
 
 const CHARACTERS = {
   elder: {
-    name: '長老モード',
+    name: '長老 モード',
+    selectLabel: '🧙‍♂️ 長老 ',
     avatar: '🧙‍♂️',
     greet: 'ようこそ！スマホでもPCでもサクサク管理するんじゃぞ。',
     phrases: {
@@ -28,6 +31,7 @@ const CHARACTERS = {
   },
   prof: {
     name: '博士モード',
+    selectLabel: '🔬 博士',
     avatar: '🔬',
     greet: 'ふむ、マルチデバイス対応エンジンで在庫を最適化するである。',
     phrases: {
@@ -45,6 +49,7 @@ const CHARACTERS = {
   },
   merchant: {
     name: '商人モード',
+    selectLabel: '💰 商人',
     avatar: '💰',
     greet: 'いらっしゃいませ！スマホ片手に二重買い防止しましょうですよ！',
     phrases: {
@@ -61,104 +66,6 @@ const CHARACTERS = {
     }
   }
 };
-
-const DEFAULT_MASTER_FOODS = [
-  { name: '卵', keywords: ['卵', 'たまご', 'タマゴ', '玉子'], category: '卵・乳製品', storage: '冷蔵', unit: '個', qty: 10, days: 14, expiryType: 'best_before' },
-  { name: '牛乳', keywords: ['牛乳', 'ミルク', 'おいしい牛乳'], category: '卵・乳製品', storage: '冷蔵', unit: 'ml', qty: 1000, days: 7, expiryType: 'best_before' },
-  { name: 'ヨーグルト', keywords: ['ヨーグルト', 'ビヒダス', 'ブルガリア'], category: '卵・乳製品', storage: '冷蔵', unit: '個', qty: 1, days: 10, expiryType: 'best_before' },
-  { name: 'スライスチーズ', keywords: ['チーズ', 'スライスチーズ', 'とろける'], category: '卵・乳製品', storage: '冷蔵', unit: '枚', qty: 7, days: 30, expiryType: 'best_before' },
-  { name: 'バター', keywords: ['バター'], category: '卵・乳製品', storage: '冷蔵', unit: 'g', qty: 200, days: 60, expiryType: 'best_before' },
-  { name: '納豆', keywords: ['納豆', 'なっとう', 'おかめ'], category: '卵・乳製品', storage: '冷蔵', unit: 'パック', qty: 3, days: 7, expiryType: 'best_before' },
-  { name: '木綿豆腐', keywords: ['豆腐', 'とうふ', '木綿', '絹ごし'], category: '卵・乳製品', storage: '冷蔵', unit: 'パック', qty: 1, days: 4, expiryType: 'use_by' },
-  { name: '鶏もも肉', keywords: ['鶏もも', 'とりもも', '若鶏もも', '鶏肉'], category: '肉・魚', storage: '冷蔵', unit: 'g', qty: 300, days: 3, expiryType: 'use_by' },
-  { name: '鶏むね肉', keywords: ['鶏むね', 'とりむね', '若鶏むね'], category: '肉・魚', storage: '冷蔵', unit: 'g', qty: 300, days: 3, expiryType: 'use_by' },
-  { name: '豚バラ薄切り肉', keywords: ['豚バラ', 'ぶたばら', '豚肉'], category: '肉・魚', storage: '冷蔵', unit: 'g', qty: 250, days: 3, expiryType: 'use_by' },
-  { name: '豚こま切れ肉', keywords: ['豚こま', '豚小間', 'こま切れ'], category: '肉・魚', storage: '冷蔵', unit: 'g', qty: 300, days: 3, expiryType: 'use_by' },
-  { name: '合い挽き肉', keywords: ['挽き肉', 'ひき肉', 'ミンチ', '合挽'], category: '肉・魚', storage: '冷蔵', unit: 'g', qty: 250, days: 2, expiryType: 'use_by' },
-  { name: '鮭切り身', keywords: ['鮭', 'さけ', 'サーモン', '塩鮭'], category: '肉・魚', storage: '冷蔵', unit: '枚', qty: 2, days: 3, expiryType: 'use_by' },
-  { name: 'ウインナー', keywords: ['ウインナー', 'ソーセージ', 'シャウエッセン', 'アルトバイエルン'], category: '肉・魚', storage: '冷蔵', unit: '袋', qty: 1, days: 14, expiryType: 'best_before' },
-  { name: 'ベーコン', keywords: ['ベーコン'], category: '肉・魚', storage: '冷蔵', unit: 'パック', qty: 1, days: 10, expiryType: 'best_before' },
-  { name: 'ツナ缶', keywords: ['ツナ', 'シーチキン'], category: '肉・魚', storage: '常温', unit: '缶', qty: 3, days: 365, expiryType: 'best_before' },
-  { name: 'キャベツ', keywords: ['キャベツ', 'きゃべつ'], category: '野菜・果物', storage: '野菜室', unit: '個', qty: 1, days: 7, expiryType: 'best_before' },
-  { name: 'レタス', keywords: ['レタス', 'れたす'], category: '野菜・果物', storage: '野菜室', unit: '個', qty: 1, days: 5, expiryType: 'best_before' },
-  { name: '玉ねぎ', keywords: ['玉ねぎ', 'たまねぎ', 'タマネギ'], category: '野菜・果物', storage: '野菜室', unit: '個', qty: 3, days: 14, expiryType: 'best_before' },
-  { name: 'にんじん', keywords: ['にんじん', '人参', 'ニンジン'], category: '野菜・果物', storage: '野菜室', unit: '本', qty: 3, days: 10, expiryType: 'best_before' },
-  { name: 'じゃがいも', keywords: ['じゃがいも', 'ジャガイモ', '馬鈴薯'], category: '野菜・果物', storage: '常温', unit: '個', qty: 4, days: 21, expiryType: 'best_before' },
-  { name: 'トマト', keywords: ['トマト', 'とまと', 'ミニトマト'], category: '野菜・果物', storage: '野菜室', unit: '個', qty: 2, days: 5, expiryType: 'best_before' },
-  { name: 'きゅうり', keywords: ['きゅうり', 'キュウリ', '胡瓜'], category: '野菜・果物', storage: '野菜室', unit: '本', qty: 3, days: 5, expiryType: 'best_before' },
-  { name: '長ねぎ', keywords: ['ねぎ', 'ネギ', '長ねぎ', '白ねぎ'], category: '野菜・果物', storage: '野菜室', unit: '本', qty: 2, days: 7, expiryType: 'best_before' },
-  { name: 'もやし', keywords: ['もやし', 'モヤシ'], category: '野菜・果物', storage: '冷蔵', unit: '袋', qty: 1, days: 3, expiryType: 'use_by' },
-  { name: 'ほうれん草', keywords: ['ほうれん草', 'ホウレンソウ'], category: '野菜・果物', storage: '野菜室', unit: '束', qty: 1, days: 4, expiryType: 'best_before' },
-  { name: 'しめじ', keywords: ['しめじ', 'シメジ', 'ぶなしめじ'], category: '野菜・果物', storage: '野菜室', unit: 'パック', qty: 1, days: 5, expiryType: 'best_before' },
-  { name: 'お米（白米）', keywords: ['米', '白米', 'コシヒカリ', 'あきたこまち'], category: '穀物・パン', storage: '常温', unit: 'kg', qty: 5, days: 90, expiryType: 'best_before' },
-  { name: '食パン（6枚切）', keywords: ['食パン', 'パン', '超熟', 'ロイヤルブレッド'], category: '穀物・パン', storage: '常温', unit: '枚', qty: 6, days: 4, expiryType: 'use_by' },
-  { name: '冷凍うどん', keywords: ['うどん', '冷凍うどん'], category: '穀物・パン', storage: '冷凍', unit: '個', qty: 5, days: 60, expiryType: 'best_before' },
-  { name: '濃口醤油', keywords: ['醤油', 'しょうゆ', 'ショウユ'], category: '調味料・油', storage: '常温', unit: 'ml', qty: 1000, days: 180, expiryType: 'best_before' },
-  { name: '料理酒', keywords: ['料理酒', '清酒'], category: '調味料・油', storage: '常温', unit: 'ml', qty: 500, days: 180, expiryType: 'best_before' },
-  { name: 'みりん', keywords: ['みりん', '本みりん'], category: '調味料・油', storage: '常温', unit: 'ml', qty: 500, days: 180, expiryType: 'best_before' },
-  { name: 'オリーブオイル', keywords: ['オリーブオイル', 'サラダ油', 'ごま油'], category: '調味料・油', storage: '常温', unit: 'ml', qty: 400, days: 180, expiryType: 'best_before' },
-  { name: 'マヨネーズ', keywords: ['マヨネーズ', 'キューピー'], category: '調味料・油', storage: '冷蔵', unit: 'g', qty: 400, days: 90, expiryType: 'best_before' },
-  { name: 'ケチャップ', keywords: ['ケチャップ'], category: '調味料・油', storage: '冷蔵', unit: 'g', qty: 500, days: 90, expiryType: 'best_before' }
-];
-
-const LOCAL_RECIPE_BOOK = [
-  {
-    title: '鶏もも肉とキャベツのさっぱり蒸し',
-    mood: 'ヘルシー',
-    keywords: ['鶏', 'キャベツ', 'にんじん', 'しめじ', 'もやし'],
-    ingredientsText: '鶏もも肉 200g、キャベツ 1/4個、しめじ 1/2パック、料理酒 大さじ2、醤油 大さじ1',
-    steps: '1. キャベツはざく切り、鶏もも肉は一口大に切る。\n2. フライパンにキャベツとしめじを敷き、上に鶏肉を並べて料理酒を回しかける。\n3. 蓋をして中火で8分ほど蒸し焼きにし、醤油やポン酢をかけて完成。'
-  },
-  {
-    title: '豆腐とわかめ・卵のふんわり中華スープ',
-    mood: 'ヘルシー',
-    keywords: ['豆腐', '卵', 'ねぎ', 'しめじ', 'もやし'],
-    ingredientsText: '木綿豆腐 1/2丁、卵 1個、長ねぎ 1/3本、鶏ガラスープの素 小さじ2、醤油 小さじ1',
-    steps: '1. 鍋に水400mlと鶏ガラスープの素を入れて沸かし、食べやすく切った豆腐を加える。\n2. 醤油で味を調え、溶き卵を細く回し入れてふんわり固める。\n3. 小口切りにした長ねぎを散らして完成。'
-  },
-  {
-    title: '豚バラとキャベツのスタミナ味噌炒め（回鍋肉風）',
-    mood: 'ガッツリ',
-    keywords: ['豚', 'キャベツ', 'にんじん', 'ねぎ', '玉ねぎ'],
-    ingredientsText: '豚バラ薄切り肉 200g、キャベツ 1/4個、味噌 大さじ1.5、みりん 大さじ1、醤油 大さじ1',
-    steps: '1. 豚肉とキャベツを一口大に切り、合わせ調味料（味噌・みりん・醤油）を混ぜておく。\n2. フライパンで豚肉をカリッと炒め、キャベツを加えて強火でサッと炒め合わせる。\n3. 合わせ調味料を絡めて照りが出たら完成。'
-  },
-  {
-    title: '鶏もも肉の照り焼きチキン丼',
-    mood: 'ガッツリ',
-    keywords: ['鶏', '米', '卵', 'ねぎ'],
-    ingredientsText: '鶏もも肉 1枚（250g）、温かいご飯 2膳分、醤油 大さじ2、みりん 大さじ2、料理酒 大さじ1',
-    steps: '1. 鶏もも肉は余分な脂を取り、皮目から中火でこんがり焼く。\n2. 裏返して蓋をし3分蒸し焼きにしたら、余分な油を拭き取り調味料を加えて煮詰める。\n3. 食べやすく切ってご飯にのせ、タレをたっぷりかけて完成。'
-  },
-  {
-    title: '豚肉と玉ねぎの甘辛しょうが焼き',
-    mood: 'ガッツリ',
-    keywords: ['豚', '玉ねぎ', 'キャベツ'],
-    ingredientsText: '豚こま切れ肉 250g、玉ねぎ 1/2個、醤油 大さじ2、みりん 大さじ2、料理酒 大さじ1',
-    steps: '1. 玉ねぎは薄切りにする。\n2. フライパンで豚肉と玉ねぎを炒め、火が通ったら調味料を加えて強火で一気に絡める。\n3. 千切りキャベツを添えて盛り付ける。'
-  },
-  {
-    title: '5分で完成！冷凍うどんの釜玉バター醤油',
-    mood: '時短',
-    keywords: ['うどん', '卵', 'バター', '醤油', 'ねぎ'],
-    ingredientsText: '冷凍うどん 1玉、卵 1個、バター 10g、濃口醤油 大さじ1、長ねぎ 適量',
-    steps: '1. 冷凍うどんを耐熱皿にのせ、ラップをして電子レンジ（600W）で約3分半加熱する。\n2. 熱々のうちに器に移し、バターと生卵をのせてよく混ぜる。\n3. 濃口醤油を回しかけ、刻みねぎをのせて完成。'
-  },
-  {
-    title: 'ツナとキャベツのレンジ無限サラダ',
-    mood: '時短',
-    keywords: ['ツナ', 'キャベツ', 'にんじん', 'マヨネーズ'],
-    ingredientsText: 'キャベツ 1/4個、ツナ缶 1缶、マヨネーズ 大さじ1.5、醤油 小さじ1',
-    steps: '1. キャベツをざく切りにして耐熱ボウルに入れ、ふんわりラップをして600Wで2分加熱する。\n2. 水気を軽く絞り、油を切ったツナ缶・マヨネーズ・醤油を加えて和えるだけ。'
-  },
-  {
-    title: 'ベーコンと卵のスピード炒飯',
-    mood: '時短',
-    keywords: ['米', '卵', 'ベーコン', 'ウインナー', 'ねぎ', '玉ねぎ'],
-    ingredientsText: '温かいご飯 1膳分、卵 1個、ベーコン 2枚、醤油 小さじ2、塩こしょう 少々',
-    steps: '1. 熱したフライパンに油をひき、溶き卵とご飯を入れて強火でほぐしながら炒める。\n2. 刻んだベーコンを加えてさらに炒め、鍋肌から醤油を回しかけて香ばしく仕上げる。'
-  }
-];
 
 // --- アプリ状態 ---
 let state = {
@@ -243,16 +150,16 @@ function loadAll() {
 
 function seedDemoData() {
   state.inventory = [
-    { id: uid(), name: '鶏もも肉', category: '肉・魚', storage: '冷蔵', qty: 300, unit: 'g', expiry: addDaysStr(1), expiryType: 'use_by', opened: false, fav: true },
-    { id: uid(), name: '牛乳', category: '卵・乳製品', storage: '冷蔵', qty: 600, unit: 'ml', expiry: addDaysStr(-1), expiryType: 'best_before', opened: true, fav: true },
-    { id: uid(), name: '卵', category: '卵・乳製品', storage: '冷蔵', qty: 6, unit: '個', expiry: addDaysStr(5), expiryType: 'best_before', opened: false, fav: true },
-    { id: uid(), name: 'お米（コシヒカリ）', category: '穀物・パン', storage: '常温', qty: 3.0, unit: 'kg', expiry: addDaysStr(45), expiryType: 'best_before', opened: true, fav: true },
-    { id: uid(), name: '濃口醤油', category: '調味料・油', storage: '常温', qty: 450, unit: 'ml', expiry: addDaysStr(120), expiryType: 'best_before', opened: true, fav: false },
-    { id: uid(), name: 'キャベツ', category: '野菜・果物', storage: '野菜室', qty: 0.5, unit: '個', expiry: addDaysStr(2), expiryType: 'best_before', opened: true, fav: false },
-    { id: uid(), name: '冷凍うどん', category: '穀物・パン', storage: '冷凍', qty: 3, unit: '個', expiry: addDaysStr(30), expiryType: 'best_before', opened: false, fav: false }
+    { id: uid(), name: '鶏もも肉', category: '鶏肉', storage: '冷蔵', qty: 300, unit: 'g', expiry: addDaysStr(1), expiryType: 'use_by', opened: false, fav: true },
+    { id: uid(), name: '牛乳', category: '乳製品', storage: '冷蔵', qty: 600, unit: 'ml', expiry: addDaysStr(-1), expiryType: 'best_before', opened: true, fav: true },
+    { id: uid(), name: '鶏卵（Mサイズ）', category: '卵', storage: '冷蔵', qty: 6, unit: '個', expiry: addDaysStr(5), expiryType: 'best_before', opened: false, fav: true },
+    { id: uid(), name: '白米（コシヒカリ）', category: '米・雑穀', storage: '常温', qty: 3.0, unit: 'kg', expiry: addDaysStr(45), expiryType: 'best_before', opened: true, fav: true },
+    { id: uid(), name: '濃口醤油', category: '調味料（液体）', storage: '常温', qty: 450, unit: 'ml', expiry: addDaysStr(120), expiryType: 'best_before', opened: true, fav: false },
+    { id: uid(), name: 'キャベツ（1玉）', category: '葉物野菜', storage: '野菜室', qty: 0.5, unit: '個', expiry: addDaysStr(2), expiryType: 'best_before', opened: true, fav: false },
+    { id: uid(), name: '冷凍うどん', category: '冷凍食品', storage: '冷凍', qty: 3, unit: '個', expiry: addDaysStr(30), expiryType: 'best_before', opened: false, fav: false }
   ];
   state.shopping = [
-    { id: uid(), name: '玉ねぎ', qty: 3, unit: '個', storage: '野菜室', reason: '手動追加' }
+    { id: uid(), name: '玉ねぎ', qty: 3, unit: '個', storage: '常温', reason: '手動追加' }
   ];
   saveAll();
 }
@@ -465,7 +372,7 @@ function renderInventory() {
 
 function getAllMasterFoods() {
   const map = new Map();
-  [...state.customMaster, ...DEFAULT_MASTER_FOODS].forEach(item => {
+  [...state.customMaster, ...(typeof DEFAULT_MASTER_FOODS !== 'undefined' ? DEFAULT_MASTER_FOODS : [])].forEach(item => {
     if (!map.has(item.name)) map.set(item.name, item);
   });
   return Array.from(map.values());
@@ -480,17 +387,45 @@ function getFilteredMasterFoods() {
   });
 }
 
+function renderMasterCategoryButtons() {
+  const container = document.getElementById('master-cat-filters');
+  if (!container) return;
+
+  const cats = ['ALL', ...(typeof MASTER_CATEGORIES !== 'undefined' ? MASTER_CATEGORIES : [])];
+  container.innerHTML = cats.map(cat => {
+    const label = cat === 'ALL' ? 'すべて' : cat;
+    const isAct = state.ui.masterCatFilter === cat;
+    const cls = isAct
+      ? 'mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm'
+      : 'mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+    return `<button data-mcat="${cat}" class="${cls}">${label}</button>`;
+  }).join('');
+
+  container.querySelectorAll('.mcat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.ui.masterCatFilter = btn.dataset.mcat;
+      renderMasterCategoryButtons();
+      renderMasterFoods();
+    });
+  });
+}
+
 function renderMasterFoods() {
   const container = document.getElementById('master-results-list');
   const filtered = getFilteredMasterFoods();
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-6">該当する食材が見つかりません</div>';
+    return;
+  }
   container.innerHTML = filtered.map((f, idx) => `
     <div class="p-3 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="font-bold text-sm text-slate-800 flex items-center gap-1.5 truncate">
+          <span class="text-base shrink-0">${f.icon || '🍽️'}</span>
           <span class="truncate">${f.name}</span>
           ${f.isLearned ? '<span class="shrink-0 text-[10px] px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">履歴</span>' : ''}
         </div>
-        <div class="text-[11px] text-slate-500">${f.storage} / ${f.qty}${f.unit} / 目安${f.days}日</div>
+        <div class="text-[11px] text-slate-500 pl-6">${f.storage} / ${f.qty}${f.unit} / 目安${f.days}日</div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="addFromMaster(${idx}, 'inv')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ 在庫</button>
@@ -555,6 +490,7 @@ function renderSavedRecipes() {
 function renderAll() {
   renderHeader();
   renderInventory();
+  renderMasterCategoryButtons();
   renderMasterFoods();
   renderShopping();
   renderSavedRecipes();
@@ -577,7 +513,9 @@ function markAsOpened(id) {
   item.opened = true;
   item.expiryType = 'use_by';
 
-  const afterOpenDays = item.category === '調味料・油' ? 60 : (item.category === '卵・乳製品' ? 4 : 3);
+  const isSeasoning = item.category && item.category.includes('調味料');
+  const isDairy = item.category && (item.category.includes('乳製品') || item.category.includes('チーズ'));
+  const afterOpenDays = isSeasoning ? 60 : (isDairy ? 4 : 3);
   const currentDiff = getDaysDiff(item.expiry);
   if (currentDiff > afterOpenDays) {
     item.expiry = addDaysStr(afterOpenDays);
@@ -723,7 +661,8 @@ function learnToMaster(item) {
   const days = Math.max(1, getDaysDiff(item.expiry));
   const entry = {
     name: item.name,
-    category: item.category || '飲料・その他',
+    icon: '⭐',
+    category: item.category || 'その他',
     storage: item.storage || '冷蔵',
     unit: item.unit || '個',
     qty: Number(item.qty) || 1,
@@ -738,7 +677,7 @@ function addInventoryItem(newItem, shouldLearn = true) {
   const itemObj = {
     id: uid(),
     name: newItem.name,
-    category: newItem.category || '飲料・その他',
+    category: newItem.category || 'その他',
     storage: newItem.storage || '冷蔵',
     qty: Number(newItem.qty) || 1,
     unit: newItem.unit || '個',
@@ -756,8 +695,9 @@ function addInventoryItem(newItem, shouldLearn = true) {
 // --- ローカルルールベースの商品名自動分類 ---
 function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
   const text = `${rawName} ${rawCategories}`.toLowerCase();
+  const masters = typeof DEFAULT_MASTER_FOODS !== 'undefined' ? DEFAULT_MASTER_FOODS : [];
 
-  for (const m of DEFAULT_MASTER_FOODS) {
+  for (const m of masters) {
     if (m.keywords && m.keywords.some(k => text.includes(k.toLowerCase()))) {
       return {
         name: rawName || m.name,
@@ -772,22 +712,22 @@ function inferFoodMetaLocally(rawName, rawCategories = '', quantityStr = '') {
   }
 
   let storage = '冷蔵';
-  let category = '飲料・その他';
+  let category = 'その他';
   let days = 14;
   let expiryType = 'best_before';
   let unit = '個';
   let qty = 1;
 
   if (/冷凍|アイス|フローズン|frozen/.test(text)) {
-    storage = '冷凍'; days = 60;
+    storage = '冷凍'; category = '冷凍食品'; days = 60;
   } else if (/肉|魚|刺身|精肉|鮮魚|鶏|豚|牛|鮭/.test(text)) {
-    storage = '冷蔵'; category = '肉・魚'; days = 3; expiryType = 'use_by';
+    storage = '冷蔵'; category = '鶏肉'; days = 3; expiryType = 'use_by';
   } else if (/野菜|果物|フルーツ|りんご|バナナ|みかん/.test(text)) {
-    storage = '野菜室'; category = '野菜・果物'; days = 7;
+    storage = '野菜室'; category = '葉物野菜'; days = 7;
   } else if (/茶|水|ジュース|コーラ|コーヒー|飲料|beverage|drink/.test(text)) {
-    storage = '常温'; category = '飲料・その他'; unit = '本'; days = 180;
+    storage = '常温'; category = '飲み物'; unit = '本'; days = 180;
   } else if (/菓子|スナック|チョコ|クッキー|ラーメン|パスタ|缶詰/.test(text)) {
-    storage = '常温'; category = '穀物・パン'; days = 120;
+    storage = '常温'; category = 'お菓子・デザート'; days = 120;
   }
 
   const mlMatch = quantityStr.match(/(\d+)\s*ml/i);
@@ -927,7 +867,7 @@ async function lookupBarcodeProduct(janCode) {
         storage: '冷蔵',
         qty: 1,
         unit: '個',
-        category: '飲料・その他',
+        category: 'その他',
         expiryType: 'best_before',
         days: 7
       };
@@ -1059,7 +999,7 @@ document.getElementById('receipt-file-input').addEventListener('change', async (
     lines.forEach(line => {
       for (const food of allMasters) {
         const kws = food.keywords || [food.name];
-        if (kws.some(k => line.includes(k)) && !seenNames.has(food.name)) {
+        if (kws.some(k => k.length >= 2 && line.includes(k)) && !seenNames.has(food.name)) {
           seenNames.add(food.name);
           matchedItems.push({
             name: food.name,
@@ -1076,7 +1016,7 @@ document.getElementById('receipt-file-input').addEventListener('change', async (
 
     if (matchedItems.length === 0) {
       matchedItems.push({
-        name: '', qty: 1, unit: '個', storage: '冷蔵', expiry: addDaysStr(5), expiryType: 'best_before', category: '飲料・その他'
+        name: '', qty: 1, unit: '個', storage: '冷蔵', expiry: addDaysStr(5), expiryType: 'best_before', category: 'その他'
       });
       showToast('辞書と一致する食材が見つかりませんでした。手動で行を追加できます');
     } else {
@@ -1213,9 +1153,11 @@ document.getElementById('move-to-inv-form').addEventListener('submit', (e) => {
 
 // --- ローカル在庫マッチング献立エンジン ---
 function proposeLocalRecipe(mood) {
-  const candidates = LOCAL_RECIPE_BOOK
+  const candidates = (typeof LOCAL_RECIPE_BOOK !== 'undefined' ? LOCAL_RECIPE_BOOK : [])
     .map((r, idx) => ({ ...r, idx }))
     .filter(r => r.mood === mood);
+
+  if (candidates.length === 0) return;
 
   const scored = candidates.map(recipe => {
     let score = 0;
@@ -1365,12 +1307,12 @@ function closeSettingsModal() {
 
 document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
 
-// --- 初回スポットライトチュートリアル（座標追従・iOS Safari完全対応） ---
+// --- 初回4ステップ スポットライトチュートリアル（「長老 」判定＆完了後DOM削除） ---
 const TUTORIAL_STEPS = [
   {
     targetId: 'storage-filters',
-    title: '① APIキー不要！すぐに使える在庫管理',
-    desc: '面倒なAPI設定は一切不要です。期限が近い順に自動整列し、「未開封」をタップすると開封済みになって期限も自動短縮されます。'
+    title: '① 保管場所・期限でサクッと絞り込み',
+    desc: '期限が近い順に自動整列します。「未開封」をタップすると開封済みになり、期限も自動で短縮されます。'
   },
   {
     targetId: 'char-select',
@@ -1381,8 +1323,20 @@ const TUTORIAL_STEPS = [
     targetId: 'btn-open-settings',
     title: '③ スマホとパソコンでデータ共有も可能',
     desc: 'データは端末に自動保存されます。スマホとPCでデータを移したいときは「データ管理」からいつでもバックアップ・復元できます！'
+  },
+  {
+    targetId: 'inv-search-input',
+    title: '④ スーパーでの二重買いを防止！',
+    desc: '買い物中にここから検索すれば、家にある食材をその場ですぐ確認できます。さあ、始めましょう！'
   }
 ];
+
+function isFirstTimeElder() {
+  const selectEl = document.getElementById('char-select');
+  const elderOption = selectEl ? selectEl.querySelector('option[value="elder"]') : null;
+  const currentOptionText = elderOption ? elderOption.textContent : '';
+  return currentOptionText.includes('長老 ') || CHARACTERS.elder.name.includes('長老 ');
+}
 
 function updateSpotlightPosition() {
   const overlay = document.getElementById('tutorial-overlay');
@@ -1405,8 +1359,11 @@ function startTutorial() {
   closeSettingsModal();
   switchTab('inventory');
   state.ui.tutorialStep = 0;
-  document.getElementById('tutorial-overlay').classList.remove('hidden');
-  renderTutorialStep();
+  const overlay = document.getElementById('tutorial-overlay');
+  if (overlay) {
+    overlay.classList.remove('hidden');
+    renderTutorialStep();
+  }
 }
 
 function renderTutorialStep() {
@@ -1444,7 +1401,28 @@ function prevTutorialStep() {
 }
 
 function endTutorial() {
-  document.getElementById('tutorial-overlay').classList.add('hidden');
+  // 1. 「長老 」を「長老」にシステムで書き換え
+  CHARACTERS.elder.name = '長老モード';
+  CHARACTERS.elder.selectLabel = '🧙‍♂️ 長老';
+
+  const selectEl = document.getElementById('char-select');
+  if (selectEl) {
+    const elderOption = selectEl.querySelector('option[value="elder"]');
+    if (elderOption) elderOption.textContent = '🧙‍♂️ 長老';
+  }
+  const badgeEl = document.getElementById('char-badge');
+  if (badgeEl && state.settings.character === 'elder') {
+    badgeEl.textContent = '長老モード';
+  }
+
+  // 2. チュートリアル用DOM要素とリスナーをバックグラウンドから完全削除
+  window.removeEventListener('resize', updateSpotlightPosition);
+  window.removeEventListener('scroll', updateSpotlightPosition);
+  const overlay = document.getElementById('tutorial-overlay');
+  if (overlay) {
+    overlay.remove();
+  }
+
   state.settings.tutorialDone = true;
   saveAll();
 }
@@ -1459,7 +1437,6 @@ function switchTab(tabName) {
   }
   state.ui.activeTab = tabName;
 
-  // PC上部タブ更新
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const active = btn.dataset.tab === tabName;
     btn.classList.toggle('border-emerald-600', active);
@@ -1468,7 +1445,6 @@ function switchTab(tabName) {
     btn.classList.toggle('text-slate-500', !active);
   });
 
-  // スマホ下部ナビ更新
   document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
     const active = btn.dataset.tab === tabName;
     btn.classList.toggle('text-emerald-600', active);
@@ -1514,19 +1490,6 @@ document.querySelectorAll('.storage-btn').forEach(btn => {
         : 'storage-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
     });
     renderInventory();
-  });
-});
-
-document.querySelectorAll('.mcat-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    state.ui.masterCatFilter = btn.dataset.mcat;
-    document.querySelectorAll('.mcat-btn').forEach(b => {
-      const isAct = b.dataset.mcat === state.ui.masterCatFilter;
-      b.className = isAct
-        ? 'mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white'
-        : 'mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600';
-    });
-    renderMasterFoods();
   });
 });
 
@@ -1584,12 +1547,17 @@ document.getElementById('tts-toggle-btn').addEventListener('click', () => {
 window.addEventListener('DOMContentLoaded', () => {
   loadAll();
   document.getElementById('man-expiry').value = addDaysStr(5);
+
+  if (state.settings.tutorialDone) {
+    endTutorial();
+  }
+
   renderAll();
 
   const char = CHARACTERS[state.settings.character];
   document.getElementById('char-speech').textContent = char.greet;
 
-  if (!state.settings.tutorialDone) {
+  if (isFirstTimeElder()) {
     setTimeout(startTutorial, 400);
   }
 });

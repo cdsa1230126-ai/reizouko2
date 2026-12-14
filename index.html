@@ -27,10 +27,10 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="font-black text-base sm:text-lg tracking-tight text-slate-900 truncate">スマート冷蔵庫</h1>
-            <span id="char-badge" class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">長老モード</span>
+            <span id="char-badge" class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">長老 モード</span>
           </div>
           <p id="char-speech" class="text-[11px] sm:text-xs text-slate-600 truncate">
-            ようこそ！今日の食材もしっかり管理するんじゃぞ。
+            ようこそ！スマホでもPCでもサクサク管理するんじゃぞ。
           </p>
         </div>
       </div>
@@ -38,7 +38,7 @@
       <!-- コントロール群 -->
       <div class="flex items-center gap-1.5 shrink-0">
         <select id="char-select" aria-label="キャラクター選択" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl px-2 py-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500">
-          <option value="elder">🧙‍♂️ 長老</option>
+          <option value="elder">🧙‍♂️ 長老 </option>
           <option value="prof">🔬 博士</option>
           <option value="merchant">💰 商人</option>
         </select>
@@ -136,20 +136,13 @@
         </button>
       </div>
 
-      <!-- 2-A. 食材マスター検索 -->
+      <!-- 2-A. 食材マスター検索（25カテゴリー・約490品目対応） -->
       <div id="reg-panel-master" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
         <div>
           <h2 class="font-bold text-base text-slate-900">食材マスター検索（ワンタップ登録）</h2>
-          <p class="text-xs text-slate-500 mt-0.5">定番食材や過去の登録履歴から文字打ちなしでワンタップ追加できます。</p>
+          <p class="text-xs text-slate-500 mt-0.5">約490品目の定番食材や過去の登録履歴からワンタップ追加できます。</p>
         </div>
-        <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="master-cat-filters">
-          <button data-mcat="ALL" class="mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white">すべて</button>
-          <button data-mcat="野菜・果物" class="mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🥬 野菜・果物</button>
-          <button data-mcat="肉・魚" class="mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🥩 肉・魚</button>
-          <button data-mcat="卵・乳製品" class="mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🥚 卵・乳製品</button>
-          <button data-mcat="調味料・油" class="mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🧂 調味料・油</button>
-          <button data-mcat="穀物・パン" class="mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🍚 穀物・パン</button>
-        </div>
+        <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="master-cat-filters"></div>
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
           <input type="text" id="master-search-input" placeholder="例: 卵、牛乳、豚バラ、玉ねぎ、米..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -241,7 +234,8 @@
                 <select id="bc-unit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white">
                   <option value="個">個</option><option value="本">本</option><option value="枚">枚</option>
                   <option value="パック">パック</option><option value="袋">袋</option><option value="束">束</option>
-                  <option value="缶">缶</option><option value="g">g</option><option value="kg">kg</option>
+                  <option value="缶">缶</option><option value="切れ">切れ</option><option value="尾">尾</option>
+                  <option value="g">g</option><option value="kg">kg</option>
                   <option value="ml">ml</option><option value="L">L</option>
                 </select>
               </div>
@@ -277,7 +271,7 @@
             ローカルOCRレシート一括登録（外部送信なし）
           </h2>
           <p class="text-xs text-slate-500 mt-1">
-            スマホのカメラでレシートを撮ると、端末内のOCRエンジンと食材辞書マッチングで食材を一括抽出します。
+            スマホのカメラでレシートを撮ると、端末内のOCRエンジンと約490品目の食材辞書マッチングで食材を一括抽出します。
           </p>
         </div>
 
@@ -322,12 +316,37 @@
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">カテゴリー</label>
             <select id="man-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white">
-              <option value="野菜・果物">🥬 野菜・果物</option>
-              <option value="肉・魚">🥩 肉・魚</option>
-              <option value="卵・乳製品">🥚 卵・乳製品</option>
-              <option value="穀物・パン">🍚 穀物・パン</option>
-              <option value="調味料・油">🧂 調味料・油</option>
-              <option value="飲料・その他">🧃 飲料・その他</option>
+              <option value="葉物野菜">🥬 葉物野菜</option>
+              <option value="根菜">🥕 根菜</option>
+              <option value="実野菜">🍅 実野菜</option>
+              <option value="きのこ類">🍄 きのこ類</option>
+              <option value="果物">🍎 果物</option>
+              <option value="鶏肉">🍗 鶏肉</option>
+              <option value="豚肉">🥩 豚肉</option>
+              <option value="牛肉">🥩 牛肉</option>
+              <option value="その他の肉">🥩 その他の肉</option>
+              <option value="加工肉・ハム類">🥓 加工肉・ハム類</option>
+              <option value="鮮魚">🐟 鮮魚</option>
+              <option value="魚介加工品">🍢 魚介加工品</option>
+              <option value="魚卵・珍味">🍣 魚卵・珍味</option>
+              <option value="貝・海鮮類">🦐 貝・海鮮類</option>
+              <option value="卵">🥚 卵</option>
+              <option value="乳製品">🥛 乳製品</option>
+              <option value="チーズ">🧀 チーズ</option>
+              <option value="豆腐・大豆製品">🫙 豆腐・大豆製品</option>
+              <option value="米・雑穀">🍚 米・雑穀</option>
+              <option value="麺類">🍜 麺類</option>
+              <option value="パン類">🍞 パン類</option>
+              <option value="冷凍食品">🧊 冷凍食品</option>
+              <option value="レトルト・インスタント">🍛 レトルト・インスタント</option>
+              <option value="缶詰">🥫 缶詰</option>
+              <option value="海藻類">🌊 海藻類</option>
+              <option value="ジャム・スプレッド">🫙 ジャム・スプレッド</option>
+              <option value="漬物・発酵食品">🥒 漬物・発酵食品</option>
+              <option value="調味料（液体）">🫙 調味料（液体）</option>
+              <option value="調味料（固体・粉）">🫙 調味料（固体・粉）</option>
+              <option value="飲み物">🧃 飲み物</option>
+              <option value="お菓子・デザート">🍮 お菓子・デザート</option>
             </select>
           </div>
           <div>
@@ -354,6 +373,8 @@
                 <option value="袋">袋</option>
                 <option value="束">束</option>
                 <option value="缶">缶</option>
+                <option value="切れ">切れ</option>
+                <option value="尾">尾</option>
                 <option value="g">g</option>
                 <option value="kg">kg（お米など）</option>
                 <option value="ml">ml（液体調味料）</option>
@@ -391,7 +412,7 @@
       </form>
     </section>
 
-    <!-- 3. 買い物リストタブ（スマホ画面幅はみ出し防止済み） -->
+    <!-- 3. 買い物リストタブ -->
     <section id="tab-shopping" class="tab-panel hidden space-y-4">
       <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2">
         <input type="text" id="shop-quick-name" placeholder="買うものを追加（例: 牛乳 1本）" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -501,7 +522,8 @@
           <select id="move-unit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white">
             <option value="個">個</option><option value="本">本</option><option value="枚">枚</option>
             <option value="パック">パック</option><option value="袋">袋</option><option value="束">束</option>
-            <option value="缶">缶</option><option value="g">g</option><option value="kg">kg</option>
+            <option value="缶">缶</option><option value="切れ">切れ</option><option value="尾">尾</option>
+            <option value="g">g</option><option value="kg">kg</option>
             <option value="ml">ml</option><option value="L">L</option>
           </select>
         </div>
@@ -564,21 +586,19 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-        <button onclick="startTutorial()" class="text-xs font-bold text-indigo-600 hover:underline">使い方ガイドを見る</button>
+        <button onclick="resetTutorialFlagAndStart()" class="text-xs font-bold text-indigo-600 hover:underline">初回ガイドをもう一度見る</button>
         <button onclick="resetDemoData()" class="text-xs text-rose-500 hover:underline">サンプルデータを復元</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 初回スポットライトチュートリアル（iOS Safari完全対応版） ==================== -->
+  <!-- ==================== 初回スポットライトチュートリアル（4ステップ・完了後DOM削除） ==================== -->
   <div id="tutorial-overlay" class="fixed inset-0 z-[90] hidden">
-    <!-- ターゲット要素の座標に自動追従するスポットライト枠（これ自身の巨大な影で周囲を暗転させる） -->
     <div id="tutorial-spotlight-box" class="fixed pointer-events-none rounded-xl border-2 border-emerald-400 transition-all duration-300"></div>
 
-    <!-- 最前面の操作ガイドカード -->
     <div id="tutorial-card" class="fixed bottom-20 md:bottom-8 left-1/2 -translate-x-1/2 z-[100] max-w-md w-[92%] bg-white rounded-2xl p-5 shadow-2xl border-2 border-emerald-500 space-y-3">
       <div class="flex items-center justify-between">
-        <span id="tut-step-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">STEP 1 / 3</span>
+        <span id="tut-step-badge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">STEP 1 / 4</span>
         <button onclick="endTutorial()" class="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1">スキップ</button>
       </div>
       <h4 id="tut-title" class="font-bold text-base text-slate-900"></h4>
@@ -596,6 +616,7 @@
     <span id="toast-msg"></span>
   </div>
 
+  <script src="food_data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
