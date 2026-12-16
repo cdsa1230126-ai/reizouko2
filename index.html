@@ -30,7 +30,7 @@
             <span id="char-badge" class="hidden sm:inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">長老 モード</span>
           </div>
           <p id="char-speech" class="text-[11px] sm:text-xs text-slate-600 truncate">
-            ようこそ！スマホでもPCでもサクサク管理するんじゃぞ。
+            ようこそ！今日の食材もしっかり管理するんじゃぞ。
           </p>
         </div>
       </div>
@@ -54,23 +54,23 @@
       </div>
     </div>
 
-    <!-- PC用上部ナビゲーションタブ -->
-    <nav class="hidden md:flex max-w-5xl mx-auto px-5 gap-2 border-t border-slate-100">
-      <button data-tab="inventory" class="nav-tab active flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-600">
+    <!-- PC用上部付箋風ナビゲーションタブ -->
+    <nav class="hidden md:grid grid-cols-4 max-w-5xl mx-auto px-5 pt-1.5 gap-2 border-t border-slate-100">
+      <button data-tab="inventory" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
         <i data-lucide="refrigerator" class="w-4 h-4"></i>
         <span>在庫一覧</span>
-        <span class="badge-inv-count ml-1 text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.2 rounded-full">0</span>
+        <span class="badge-inv-count ml-1 text-xs px-1.5 py-0.2 rounded-full font-black">0</span>
       </button>
-      <button data-tab="register" class="nav-tab flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+      <button data-tab="register" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
         <span>食材登録</span>
       </button>
-      <button data-tab="shopping" class="nav-tab flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+      <button data-tab="shopping" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
         <span>買い物リスト</span>
-        <span class="badge-shop-count ml-1 text-xs bg-slate-200 text-slate-700 px-1.5 py-0.2 rounded-full">0</span>
+        <span class="badge-shop-count ml-1 text-xs px-1.5 py-0.2 rounded-full font-black">0</span>
       </button>
-      <button data-tab="recipe" class="nav-tab flex items-center gap-1.5 px-4 py-2.5 text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800">
+      <button data-tab="recipe" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
         <i data-lucide="chef-hat" class="w-4 h-4"></i>
         <span>献立提案・保存</span>
       </button>
@@ -122,7 +122,7 @@
     <!-- 2. 食材登録タブ -->
     <section id="tab-register" class="tab-panel hidden space-y-4">
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-        <button data-reg="master" class="reg-mode-btn active py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow flex items-center justify-center gap-1.5">
+        <button data-reg="master" class="reg-mode-btn active py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow flex items-center justify-center gap-1.5">
           <i data-lucide="search" class="w-4 h-4"></i>マスター検索
         </button>
         <button data-reg="barcode" class="reg-mode-btn py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5">
@@ -136,18 +136,24 @@
         </button>
       </div>
 
-      <!-- 2-A. 食材マスター検索（25カテゴリー・約490品目対応） -->
+      <!-- 2-A. 食材マスター検索（内枠スクロール廃止で画面全体のスクロールのみで最下部まで快適表示） -->
       <div id="reg-panel-master" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
-        <div>
-          <h2 class="font-bold text-base text-slate-900">食材マスター検索（ワンタップ登録）</h2>
-          <p class="text-xs text-slate-500 mt-0.5">約490品目の定番食材や過去の登録履歴からワンタップ追加できます。</p>
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-bold text-base text-slate-900">食材マスター検索（ワンタップ登録）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">文字打ちなしで「+ 在庫」「+ 買い物」へすぐ追加できます。</p>
+          </div>
+          <span id="master-hit-count" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">0件</span>
         </div>
         <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="master-cat-filters"></div>
         <div class="relative">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-          <input type="text" id="master-search-input" placeholder="例: 卵、牛乳、豚バラ、玉ねぎ、米..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input type="text" id="master-search-input" placeholder="例: 卵、牛乳、豚バラ、玉ねぎ、米..." class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <button id="btn-clear-master-search" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1">
+            <i data-lucide="x-circle" class="w-4 h-4"></i>
+          </button>
         </div>
-        <div id="master-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+        <div id="master-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-4"></div>
       </div>
 
       <!-- 2-B. バーコードスキャン登録 -->
@@ -233,9 +239,9 @@
                 <label class="block text-xs font-bold text-slate-600 mb-1">単位</label>
                 <select id="bc-unit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white">
                   <option value="個">個</option><option value="本">本</option><option value="枚">枚</option>
+                  <option value="切れ">切れ</option><option value="尾">尾</option>
                   <option value="パック">パック</option><option value="袋">袋</option><option value="束">束</option>
-                  <option value="缶">缶</option><option value="切れ">切れ</option><option value="尾">尾</option>
-                  <option value="g">g</option><option value="kg">kg</option>
+                  <option value="缶">缶</option><option value="g">g</option><option value="kg">kg</option>
                   <option value="ml">ml</option><option value="L">L</option>
                 </select>
               </div>
@@ -271,7 +277,7 @@
             ローカルOCRレシート一括登録（外部送信なし）
           </h2>
           <p class="text-xs text-slate-500 mt-1">
-            スマホのカメラでレシートを撮ると、端末内のOCRエンジンと約490品目の食材辞書マッチングで食材を一括抽出します。
+            スマホのカメラでレシートを撮ると、端末内のOCRエンジンと食材辞書マッチングで食材を一括抽出します。
           </p>
         </div>
 
@@ -320,33 +326,16 @@
               <option value="根菜">🥕 根菜</option>
               <option value="実野菜">🍅 実野菜</option>
               <option value="きのこ類">🍄 きのこ類</option>
-              <option value="果物">🍎 果物</option>
               <option value="鶏肉">🍗 鶏肉</option>
               <option value="豚肉">🥩 豚肉</option>
               <option value="牛肉">🥩 牛肉</option>
-              <option value="その他の肉">🥩 その他の肉</option>
-              <option value="加工肉・ハム類">🥓 加工肉・ハム類</option>
               <option value="鮮魚">🐟 鮮魚</option>
-              <option value="魚介加工品">🍢 魚介加工品</option>
-              <option value="魚卵・珍味">🍣 魚卵・珍味</option>
-              <option value="貝・海鮮類">🦐 貝・海鮮類</option>
               <option value="卵">🥚 卵</option>
               <option value="乳製品">🥛 乳製品</option>
-              <option value="チーズ">🧀 チーズ</option>
-              <option value="豆腐・大豆製品">🫙 豆腐・大豆製品</option>
               <option value="米・雑穀">🍚 米・雑穀</option>
-              <option value="麺類">🍜 麺類</option>
-              <option value="パン類">🍞 パン類</option>
-              <option value="冷凍食品">🧊 冷凍食品</option>
-              <option value="レトルト・インスタント">🍛 レトルト・インスタント</option>
-              <option value="缶詰">🥫 缶詰</option>
-              <option value="海藻類">🌊 海藻類</option>
-              <option value="ジャム・スプレッド">🫙 ジャム・スプレッド</option>
-              <option value="漬物・発酵食品">🥒 漬物・発酵食品</option>
               <option value="調味料（液体）">🫙 調味料（液体）</option>
               <option value="調味料（固体・粉）">🫙 調味料（固体・粉）</option>
-              <option value="飲み物">🧃 飲み物</option>
-              <option value="お菓子・デザート">🍮 お菓子・デザート</option>
+              <option value="その他">🧃 その他</option>
             </select>
           </div>
           <div>
@@ -369,12 +358,12 @@
                 <option value="個">個</option>
                 <option value="本">本</option>
                 <option value="枚">枚</option>
+                <option value="切れ">切れ</option>
+                <option value="尾">尾</option>
                 <option value="パック">パック</option>
                 <option value="袋">袋</option>
                 <option value="束">束</option>
                 <option value="缶">缶</option>
-                <option value="切れ">切れ</option>
-                <option value="尾">尾</option>
                 <option value="g">g</option>
                 <option value="kg">kg（お米など）</option>
                 <option value="ml">ml（液体調味料）</option>
@@ -412,14 +401,30 @@
       </form>
     </section>
 
-    <!-- 3. 買い物リストタブ -->
+    <!-- 3. 買い物リストタブ（候補予測ドロップダウン＆よく買う定番チップ付き） -->
     <section id="tab-shopping" class="tab-panel hidden space-y-4">
-      <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-2">
-        <input type="text" id="shop-quick-name" placeholder="買うものを追加（例: 牛乳 1本）" class="min-w-0 flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <button id="shop-quick-add-btn" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs sm:text-sm font-bold whitespace-nowrap">
-          + 追加
-        </button>
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+        <div class="relative">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1 min-w-0">
+              <input type="text" id="shop-quick-name" autocomplete="off" placeholder="食材名を入力して候補から選択（例: 牛乳、卵...）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <button id="shop-quick-add-btn" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm">
+              + 追加
+            </button>
+          </div>
+
+          <!-- 入力中のリアルタイム候補リスト -->
+          <div id="shop-suggest-dropdown" class="hidden mt-2 rounded-xl border border-amber-200 bg-amber-50/40 divide-y divide-slate-100 overflow-hidden shadow-sm"></div>
+        </div>
+
+        <!-- ワンタップ定番追加チップ -->
+        <div class="pt-1 border-t border-slate-100">
+          <div class="text-[11px] font-bold text-slate-400 mb-1.5">⚡ ワンタップ定番追加</div>
+          <div id="shop-quick-chips" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+        </div>
       </div>
+
       <div id="shopping-list-container" class="space-y-2.5"></div>
     </section>
 
@@ -465,24 +470,24 @@
 
   </main>
 
-  <!-- ==================== スマホ用下部固定ナビゲーションバー ==================== -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.05)] pb-safe">
-    <div class="grid grid-cols-4 h-16">
-      <button data-tab="inventory" class="nav-tab-mobile active flex flex-col items-center justify-center gap-0.5 text-emerald-600 font-bold relative">
+  <!-- ==================== スマホ用下部固定ナビゲーションバー（付箋風カラー区切り） ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-safe px-1.5 pt-1.5">
+    <div class="grid grid-cols-4 gap-1.5 h-14">
+      <button data-tab="inventory" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold relative transition-all">
         <i data-lucide="refrigerator" class="w-5 h-5"></i>
         <span class="text-[11px]">在庫</span>
-        <span class="badge-inv-count absolute top-1.5 right-4 text-[10px] font-black bg-emerald-600 text-white px-1.5 rounded-full">0</span>
+        <span class="badge-inv-count absolute top-1 right-2.5 text-[10px] font-black px-1.5 rounded-full">0</span>
       </button>
-      <button data-tab="register" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+      <button data-tab="register" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold transition-all">
         <i data-lucide="plus-circle" class="w-5 h-5"></i>
         <span class="text-[11px]">登録</span>
       </button>
-      <button data-tab="shopping" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold relative">
+      <button data-tab="shopping" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold relative transition-all">
         <i data-lucide="shopping-cart" class="w-5 h-5"></i>
         <span class="text-[11px]">買い物</span>
-        <span class="badge-shop-count absolute top-1.5 right-4 text-[10px] font-black bg-amber-500 text-white px-1.5 rounded-full">0</span>
+        <span class="badge-shop-count absolute top-1 right-2.5 text-[10px] font-black px-1.5 rounded-full">0</span>
       </button>
-      <button data-tab="recipe" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 text-slate-500 font-bold">
+      <button data-tab="recipe" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold transition-all">
         <i data-lucide="chef-hat" class="w-5 h-5"></i>
         <span class="text-[11px]">献立</span>
       </button>
@@ -521,9 +526,9 @@
           <label class="block text-xs font-bold text-slate-600 mb-1">単位</label>
           <select id="move-unit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white">
             <option value="個">個</option><option value="本">本</option><option value="枚">枚</option>
+            <option value="切れ">切れ</option><option value="尾">尾</option>
             <option value="パック">パック</option><option value="袋">袋</option><option value="束">束</option>
-            <option value="缶">缶</option><option value="切れ">切れ</option><option value="尾">尾</option>
-            <option value="g">g</option><option value="kg">kg</option>
+            <option value="缶">缶</option><option value="g">g</option><option value="kg">kg</option>
             <option value="ml">ml</option><option value="L">L</option>
           </select>
         </div>
@@ -586,13 +591,13 @@
       </div>
 
       <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
-        <button onclick="resetTutorialFlagAndStart()" class="text-xs font-bold text-indigo-600 hover:underline">初回ガイドをもう一度見る</button>
+        <span class="text-[11px] text-slate-400">ローカル自動保存対応</span>
         <button onclick="resetDemoData()" class="text-xs text-rose-500 hover:underline">サンプルデータを復元</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 初回スポットライトチュートリアル（4ステップ・完了後DOM削除） ==================== -->
+  <!-- ==================== 初回4ステップ スポットライトチュートリアル ==================== -->
   <div id="tutorial-overlay" class="fixed inset-0 z-[90] hidden">
     <div id="tutorial-spotlight-box" class="fixed pointer-events-none rounded-xl border-2 border-emerald-400 transition-all duration-300"></div>
 

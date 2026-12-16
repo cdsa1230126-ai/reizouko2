@@ -10,6 +10,26 @@ const STORAGE_KEYS = {
   CUSTOM_MASTER: 'sfm_local_custom_master_v1'
 };
 
+// タブごとの付箋カラーテーマ（選択中＝濃い色＋立体 / 未選択＝淡い色）
+const TAB_STYLES = {
+  inventory: {
+    active: 'bg-emerald-600 text-white border-emerald-700 shadow-md -translate-y-0.5',
+    inactive: 'bg-emerald-50/90 text-emerald-700 border-emerald-200 hover:bg-emerald-100/80 opacity-85'
+  },
+  register: {
+    active: 'bg-sky-600 text-white border-sky-700 shadow-md -translate-y-0.5',
+    inactive: 'bg-sky-50/90 text-sky-700 border-sky-200 hover:bg-sky-100/80 opacity-85'
+  },
+  shopping: {
+    active: 'bg-amber-500 text-white border-amber-600 shadow-md -translate-y-0.5',
+    inactive: 'bg-amber-50/90 text-amber-800 border-amber-200 hover:bg-amber-100/80 opacity-85'
+  },
+  recipe: {
+    active: 'bg-rose-500 text-white border-rose-600 shadow-md -translate-y-0.5',
+    inactive: 'bg-rose-50/90 text-rose-700 border-rose-200 hover:bg-rose-100/80 opacity-85'
+  }
+};
+
 const CHARACTERS = {
   elder: {
     name: '長老 モード',
@@ -396,7 +416,7 @@ function renderMasterCategoryButtons() {
     const label = cat === 'ALL' ? 'すべて' : cat;
     const isAct = state.ui.masterCatFilter === cat;
     const cls = isAct
-      ? 'mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm'
+      ? 'mcat-btn active shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shadow-sm'
       : 'mcat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
     return `<button data-mcat="${cat}" class="${cls}">${label}</button>`;
   }).join('');
@@ -412,9 +432,21 @@ function renderMasterCategoryButtons() {
 
 function renderMasterFoods() {
   const container = document.getElementById('master-results-list');
+  const countBadge = document.getElementById('master-hit-count');
+  const clearBtn = document.getElementById('btn-clear-master-search');
+  const searchInput = document.getElementById('master-search-input');
+
+  if (clearBtn && searchInput) {
+    clearBtn.classList.toggle('hidden', !searchInput.value);
+  }
+
   const filtered = getFilteredMasterFoods();
+  if (countBadge) {
+    countBadge.textContent = `${filtered.length}件`;
+  }
+
   if (filtered.length === 0) {
-    container.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-6">該当する食材が見つかりません</div>';
+    container.innerHTML = '<div class="col-span-full text-center text-xs text-slate-400 py-8">該当する食材が見つかりません</div>';
     return;
   }
   container.innerHTML = filtered.map((f, idx) => `
@@ -438,7 +470,7 @@ function renderMasterFoods() {
 function renderShopping() {
   const container = document.getElementById('shopping-list-container');
   if (state.shopping.length === 0) {
-    container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">買い物リストは空です。在庫を使い切ると自動でここに追加されます。</div>';
+    container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">買い物リストは空です。上の検索窓や定番ボタンから追加できます。</div>';
     return;
   }
   container.innerHTML = state.shopping.map(item => `
@@ -473,7 +505,7 @@ function renderSavedRecipes() {
       <div class="flex items-start justify-between gap-2">
         <div>
           <div class="flex items-center gap-2">
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">${r.mood}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800">${r.mood}</span>
             <span class="text-[11px] text-slate-400">保存日: ${r.savedAt}</span>
           </div>
           <h4 class="font-bold text-base text-slate-900 mt-1">${r.title}</h4>
@@ -1097,13 +1129,83 @@ document.getElementById('reg-panel-manual').addEventListener('submit', (e) => {
   switchTab('inventory');
 });
 
-// --- 買い物リスト操作 ---
+// --- 買い物リスト操作＆リアルタイムマスター候補サジェスト ---
+function updateShopSuggestions() {
+  const input = document.getElementById('shop-quick-name');
+  const box = document.getElementById('shop-suggest-box');
+  const list = document.getElementById('shop-suggest-list');
+  if (!input || !box || !list) return;
+
+  const q = input.value.trim();
+  if (!q) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const matches = getAllMasterFoods()
+    .filter(f => f.name.includes(q) || (f.keywords && f.keywords.some(k => k.includes(q))))
+    .slice(0, 12);
+
+  if (matches.length === 0) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  list.innerHTML = matches.map(f => `
+    <button type="button" onclick="quickAddPresetShop('${f.name.replace(/'/g, "\\'")}', ${f.qty}, '${f.unit}', '${f.storage}')"
+      class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-left transition">
+      <span class="text-xs font-bold text-slate-800 truncate">${f.icon || '🛒'} ${f.name}</span>
+      <span class="shrink-0 text-[11px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-lg border border-amber-200">+ ${f.qty}${f.unit}</span>
+    </button>
+  `).join('');
+
+  box.classList.remove('hidden');
+}
+
+function quickAddPresetShop(name, qty = 1, unit = '個', storage = '冷蔵') {
+  state.shopping.unshift({
+    id: uid(),
+    name,
+    qty,
+    unit,
+    storage,
+    reason: '候補から追加'
+  });
+  const input = document.getElementById('shop-quick-name');
+  const box = document.getElementById('shop-suggest-box');
+  if (input) input.value = '';
+  if (box) box.classList.add('hidden');
+  saveAll();
+  renderAll();
+  showToast(`「${name}」を買い物リストに追加しました`);
+}
+
+document.getElementById('shop-quick-name').addEventListener('input', updateShopSuggestions);
+
+document.getElementById('shop-quick-name').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('shop-quick-add-btn').click();
+  }
+});
+
 document.getElementById('shop-quick-add-btn').addEventListener('click', () => {
   const input = document.getElementById('shop-quick-name');
   const val = input.value.trim();
   if (!val) return;
-  state.shopping.unshift({ id: uid(), name: val, qty: 1, unit: '個', storage: '冷蔵', reason: '手動追加' });
+
+  // マスターに完全一致または先頭一致があれば単位・保管場所を自動補完
+  const exact = getAllMasterFoods().find(f => f.name === val);
+  state.shopping.unshift({
+    id: uid(),
+    name: val,
+    qty: exact ? exact.qty : 1,
+    unit: exact ? exact.unit : '個',
+    storage: exact ? exact.storage : '冷蔵',
+    reason: 'リスト追加'
+  });
   input.value = '';
+  document.getElementById('shop-suggest-box')?.classList.add('hidden');
   saveAll();
   renderAll();
   showToast(`「${val}」を買い物リストに追加しました`);
@@ -1123,7 +1225,9 @@ function openMoveToInvModal(id) {
   document.getElementById('move-qty').value = item.qty || 1;
   document.getElementById('move-unit').value = item.unit || '個';
   document.getElementById('move-storage').value = item.storage || '冷蔵';
-  document.getElementById('move-expiry').value = addDaysStr(7);
+
+  const masterHit = getAllMasterFoods().find(f => f.name === item.name);
+  document.getElementById('move-expiry').value = addDaysStr(masterHit ? masterHit.days : 7);
   document.getElementById('move-to-inv-modal').classList.remove('hidden');
 }
 
@@ -1200,7 +1304,7 @@ function proposeLocalRecipe(mood) {
   cardEl.innerHTML = `
     <div class="flex items-start justify-between gap-2">
       <div>
-        <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-500 text-white">${mood}レシピ提案</span>
+        <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-500 text-white">${mood}レシピ提案</span>
         <h3 class="font-black text-lg text-slate-900 mt-1">${chosen.title}</h3>
       </div>
       <button onclick="saveCurrentRecipe()" class="px-3.5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow flex items-center gap-1 shrink-0">
@@ -1209,11 +1313,11 @@ function proposeLocalRecipe(mood) {
       </button>
     </div>
     ${matchedBadge}
-    <p class="text-xs font-bold text-emerald-900 bg-white/80 p-2.5 rounded-xl border border-amber-200">
+    <p class="text-xs font-bold text-emerald-900 bg-white/80 p-2.5 rounded-xl border border-rose-200">
       ${char.avatar} 「${charComment}」
     </p>
     <div class="text-xs text-slate-700"><strong>材料の目安:</strong> ${chosen.ingredientsText}</div>
-    <div class="text-xs text-slate-800 whitespace-pre-line bg-white p-3.5 rounded-xl border border-amber-100 leading-relaxed">${chosen.steps}</div>
+    <div class="text-xs text-slate-800 whitespace-pre-line bg-white p-3.5 rounded-xl border border-rose-100 leading-relaxed">${chosen.steps}</div>
   `;
   cardEl.classList.remove('hidden');
   lucide.createIcons();
@@ -1401,7 +1505,6 @@ function prevTutorialStep() {
 }
 
 function endTutorial() {
-  // 1. 「長老 」を「長老」にシステムで書き換え
   CHARACTERS.elder.name = '長老モード';
   CHARACTERS.elder.selectLabel = '🧙‍♂️ 長老';
 
@@ -1415,7 +1518,6 @@ function endTutorial() {
     badgeEl.textContent = '長老モード';
   }
 
-  // 2. チュートリアル用DOM要素とリスナーをバックグラウンドから完全削除
   window.removeEventListener('resize', updateSpotlightPosition);
   window.removeEventListener('scroll', updateSpotlightPosition);
   const overlay = document.getElementById('tutorial-overlay');
@@ -1430,25 +1532,27 @@ function endTutorial() {
 window.addEventListener('resize', updateSpotlightPosition);
 window.addEventListener('scroll', updateSpotlightPosition, { passive: true });
 
-// --- ナビゲーション（PC上部タブ＆スマホ下部ボトムバー連動） ---
+// --- ナビゲーション（付箋インデックス風の濃淡カラー切替） ---
 function switchTab(tabName) {
   if (tabName !== 'register') {
     stopBarcodeCamera();
   }
   state.ui.activeTab = tabName;
 
+  // PC上部付箋タブのスタイル更新
   document.querySelectorAll('.nav-tab').forEach(btn => {
-    const active = btn.dataset.tab === tabName;
-    btn.classList.toggle('border-emerald-600', active);
-    btn.classList.toggle('text-emerald-600', active);
-    btn.classList.toggle('border-transparent', !active);
-    btn.classList.toggle('text-slate-500', !active);
+    const tabKey = btn.dataset.tab;
+    const isAct = tabKey === tabName;
+    const theme = TAB_STYLES[tabKey] || TAB_STYLES.inventory;
+    btn.className = `nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all ${isAct ? theme.active : theme.inactive}`;
   });
 
+  // スマホ下部付箋タブのスタイル更新
   document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
-    const active = btn.dataset.tab === tabName;
-    btn.classList.toggle('text-emerald-600', active);
-    btn.classList.toggle('text-slate-500', !active);
+    const tabKey = btn.dataset.tab;
+    const isAct = tabKey === tabName;
+    const theme = TAB_STYLES[tabKey] || TAB_STYLES.inventory;
+    btn.className = `nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-black relative transition-all ${isAct ? theme.active : theme.inactive}`;
   });
 
   document.querySelectorAll('.tab-panel').forEach(panel => {
@@ -1469,7 +1573,7 @@ document.querySelectorAll('.reg-mode-btn').forEach(btn => {
     }
     document.querySelectorAll('.reg-mode-btn').forEach(b => {
       const isAct = b.dataset.reg === mode;
-      b.classList.toggle('bg-emerald-600', isAct);
+      b.classList.toggle('bg-sky-600', isAct);
       b.classList.toggle('text-white', isAct);
       b.classList.toggle('shadow', isAct);
       b.classList.toggle('text-slate-600', !isAct);
@@ -1528,6 +1632,13 @@ document.getElementById('view-grid-btn').addEventListener('click', () => {
 
 document.getElementById('master-search-input').addEventListener('input', renderMasterFoods);
 
+document.getElementById('btn-clear-master-search').addEventListener('click', () => {
+  const input = document.getElementById('master-search-input');
+  input.value = '';
+  renderMasterFoods();
+  input.focus();
+});
+
 document.getElementById('char-select').addEventListener('change', (e) => {
   state.settings.character = e.target.value;
   saveAll();
@@ -1552,6 +1663,7 @@ window.addEventListener('DOMContentLoaded', () => {
     endTutorial();
   }
 
+  switchTab('inventory');
   renderAll();
 
   const char = CHARACTERS[state.settings.character];
