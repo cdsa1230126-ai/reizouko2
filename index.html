@@ -14,7 +14,7 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body class="text-slate-800 pb-28 md:pb-12">
+<body class="text-slate-800 pb-24 md:pb-12">
 
   <!-- ==================== ヘッダー ==================== -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
@@ -47,30 +47,30 @@
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
 
-        <button id="btn-open-settings" title="データ管理・ガイド" class="flex items-center gap-1 text-xs font-bold px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition">
+        <button id="btn-open-settings" title="データ管理・共有・通知" class="flex items-center gap-1 text-xs font-bold px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 shadow-sm transition">
           <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
-          <span class="hidden sm:inline">データ管理</span>
+          <span class="hidden sm:inline">管理・共有</span>
         </button>
       </div>
     </div>
 
-    <!-- PC用上部付箋風ナビゲーションタブ -->
-    <nav class="hidden md:grid grid-cols-4 max-w-5xl mx-auto px-5 pt-1.5 gap-2 border-t border-slate-100">
-      <button data-tab="inventory" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
+    <!-- PC用上部ナビゲーションタブ（付箋風カラーインデックス） -->
+    <nav class="hidden md:grid grid-cols-4 max-w-5xl mx-auto px-5 pt-1.5 gap-2 border-t border-slate-100 bg-slate-50/70">
+      <button data-tab="inventory" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all">
         <i data-lucide="refrigerator" class="w-4 h-4"></i>
         <span>在庫一覧</span>
-        <span class="badge-inv-count ml-1 text-xs px-1.5 py-0.2 rounded-full font-black">0</span>
+        <span class="badge-inv-count ml-1 text-xs bg-white/90 text-emerald-800 px-1.5 py-0.2 rounded-full font-black">0</span>
       </button>
-      <button data-tab="register" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
+      <button data-tab="register" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all">
         <i data-lucide="plus-circle" class="w-4 h-4"></i>
         <span>食材登録</span>
       </button>
-      <button data-tab="shopping" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
+      <button data-tab="shopping" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all">
         <i data-lucide="shopping-cart" class="w-4 h-4"></i>
         <span>買い物リスト</span>
-        <span class="badge-shop-count ml-1 text-xs px-1.5 py-0.2 rounded-full font-black">0</span>
+        <span class="badge-shop-count ml-1 text-xs bg-white/90 text-amber-800 px-1.5 py-0.2 rounded-full font-black">0</span>
       </button>
-      <button data-tab="recipe" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-bold rounded-t-xl border-x border-t transition-all">
+      <button data-tab="recipe" class="nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all">
         <i data-lucide="chef-hat" class="w-4 h-4"></i>
         <span>献立提案・保存</span>
       </button>
@@ -82,6 +82,28 @@
 
     <!-- 1. 在庫一覧タブ -->
     <section id="tab-inventory" class="tab-panel space-y-3.5">
+      <!-- ① 「今日使うべき食材」救出優先ダッシュボード -->
+      <div id="urgent-rescue-banner" class="hidden rounded-2xl bg-gradient-to-r from-rose-50 via-amber-50 to-orange-50 border border-rose-300 p-3.5 shadow-sm space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-black text-rose-800">
+            <span>⚠️ 今日・明日までに使い切りたい救出優先食材</span>
+          </div>
+          <button type="button" onclick="exportExpiringCalendarIcs()" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs flex items-center gap-1">
+            <i data-lucide="calendar-plus" class="w-3 h-3"></i>
+            <span>期限をカレンダー通知</span>
+          </button>
+        </div>
+        <div id="urgent-rescue-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- ② 「⭐常備品切れ」定位置ストックアラート -->
+      <div id="out-of-stock-staples-banner" class="hidden rounded-2xl bg-amber-50/80 border border-amber-300 p-3 shadow-sm space-y-1.5">
+        <div class="text-[11px] font-black text-amber-900 flex items-center gap-1">
+          <span>⭐ いつも買う常備品が在庫ゼロになっています（タップで買い物追加）</span>
+        </div>
+        <div id="out-of-stock-staples-list" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
       <div class="relative">
         <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
         <input type="text" id="inv-search-input" placeholder="買い物中の二重買い防止検索（例: 卵、醤油、牛乳...）" class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-sm text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
@@ -136,24 +158,28 @@
         </button>
       </div>
 
-      <!-- 2-A. 食材マスター検索（内枠スクロール廃止で画面全体のスクロールのみで最下部まで快適表示） -->
+      <!-- 2-A. 食材マスター検索 -->
       <div id="reg-panel-master" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3.5">
         <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="font-bold text-base text-slate-900">食材マスター検索（ワンタップ登録）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">文字打ちなしで「+ 在庫」「+ 買い物」へすぐ追加できます。</p>
+            <p class="text-xs text-slate-500 mt-0.5">約490品目の食材や履歴からワンタップ追加できます。</p>
           </div>
-          <span id="master-hit-count" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">0件</span>
+          <span id="master-hit-count" class="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200">0件</span>
         </div>
-        <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="master-cat-filters"></div>
-        <div class="relative">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
-          <input type="text" id="master-search-input" placeholder="例: 卵、牛乳、豚バラ、玉ねぎ、米..." class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          <button id="btn-clear-master-search" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-slate-600 p-1">
-            <i data-lucide="x-circle" class="w-4 h-4"></i>
-          </button>
+
+        <div class="sticky top-[56px] md:top-[104px] z-20 bg-white/95 backdrop-blur pt-1 pb-2.5 -mx-2 px-2 border-b border-slate-100 space-y-2">
+          <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" id="master-cat-filters"></div>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <input type="text" id="master-search-input" placeholder="例: 卵、牛乳、豚バラ、玉ねぎ、米..." class="w-full pl-10 pr-9 py-2 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
+            <button type="button" id="btn-clear-master-search" class="hidden absolute right-2.5 top-2 p-1 text-slate-400 hover:text-slate-600" title="クリア">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
-        <div id="master-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pb-4"></div>
+
+        <div id="master-results-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </div>
 
       <!-- 2-B. バーコードスキャン登録 -->
@@ -255,6 +281,12 @@
                 </label>
               </label>
               <input type="date" id="bc-expiry" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm bg-white" />
+              <div class="flex gap-1 mt-1.5">
+                <button type="button" onclick="setDatePreset('bc-expiry', 3)" class="flex-1 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 text-[11px] font-bold text-slate-700">+3日</button>
+                <button type="button" onclick="setDatePreset('bc-expiry', 7)" class="flex-1 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 text-[11px] font-bold text-slate-700">+1週</button>
+                <button type="button" onclick="setDatePreset('bc-expiry', 14)" class="flex-1 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 text-[11px] font-bold text-slate-700">+2週</button>
+                <button type="button" onclick="setDatePreset('bc-expiry', 30)" class="flex-1 py-1 rounded-lg bg-slate-200/70 hover:bg-slate-300 text-[11px] font-bold text-slate-700">+1ヶ月</button>
+              </div>
             </div>
           </div>
 
@@ -387,11 +419,17 @@
               </label>
             </label>
             <input type="date" id="man-expiry" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm" />
+            <div class="flex gap-1 mt-1.5">
+              <button type="button" onclick="setDatePreset('man-expiry', 3)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">+3日</button>
+              <button type="button" onclick="setDatePreset('man-expiry', 7)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">+1週間</button>
+              <button type="button" onclick="setDatePreset('man-expiry', 14)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">+2週間</button>
+              <button type="button" onclick="setDatePreset('man-expiry', 30)" class="flex-1 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700">+1ヶ月</button>
+            </div>
           </div>
           <div class="sm:col-span-2">
             <label class="flex items-center gap-2.5 cursor-pointer select-none bg-amber-50 border border-amber-200 px-3.5 py-3 rounded-xl w-full">
               <input type="checkbox" id="man-fav" class="w-4 h-4 accent-amber-500" />
-              <span class="text-xs font-bold text-amber-800">⭐ お気に入り食材として登録</span>
+              <span class="text-xs font-bold text-amber-800">⭐ お気に入り（常備品）として登録</span>
             </label>
           </div>
         </div>
@@ -401,31 +439,56 @@
       </form>
     </section>
 
-    <!-- 3. 買い物リストタブ（候補予測ドロップダウン＆よく買う定番チップ付き） -->
+    <!-- 3. 買い物リストタブ -->
     <section id="tab-shopping" class="tab-panel hidden space-y-4">
-      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="relative">
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1 min-w-0">
-              <input type="text" id="shop-quick-name" autocomplete="off" placeholder="食材名を入力して候補から選択（例: 牛乳、卵...）" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-            <button id="shop-quick-add-btn" class="shrink-0 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm">
-              + 追加
-            </button>
+      <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 min-w-0">
+            <i data-lucide="search" class="w-4 h-4 text-amber-500 absolute left-3 top-3"></i>
+            <input type="text" id="shop-quick-name" autocomplete="off" placeholder="入力すると候補が出ます（例: 牛、卵、豚...）" class="w-full pl-9 pr-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
           </div>
-
-          <!-- 入力中のリアルタイム候補リスト -->
-          <div id="shop-suggest-dropdown" class="hidden mt-2 rounded-xl border border-amber-200 bg-amber-50/40 divide-y divide-slate-100 overflow-hidden shadow-sm"></div>
+          <button id="shop-quick-add-btn" class="shrink-0 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white text-xs sm:text-sm font-bold whitespace-nowrap shadow-sm">
+            + 追加
+          </button>
         </div>
 
-        <!-- ワンタップ定番追加チップ -->
-        <div class="pt-1 border-t border-slate-100">
-          <div class="text-[11px] font-bold text-slate-400 mb-1.5">⚡ ワンタップ定番追加</div>
-          <div id="shop-quick-chips" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+        <!-- リアルタイム候補リスト -->
+        <div id="shop-suggest-box" class="hidden pt-1 border-t border-amber-100 space-y-1.5">
+          <div class="text-[11px] font-bold text-amber-700 flex items-center justify-between">
+            <span>💡 タップでワンタップ追加（マスター候補）</span>
+            <button type="button" onclick="document.getElementById('shop-suggest-box').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">閉じる</button>
+          </div>
+          <div id="shop-suggest-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <!-- 定番食材のワンタップチップ -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pt-1 no-scrollbar">
+          <span class="shrink-0 text-[11px] font-bold text-slate-400">定番:</span>
+          <button type="button" onclick="quickAddPresetShop('牛乳', 1000, 'ml', '冷蔵', '乳製品')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🥛 牛乳</button>
+          <button type="button" onclick="quickAddPresetShop('鶏卵（Mサイズ）', 10, '個', '冷蔵', '卵')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🥚 卵</button>
+          <button type="button" onclick="quickAddPresetShop('食パン（6枚切り）', 1, '袋', '常温', 'パン・シリアル')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🍞 食パン</button>
+          <button type="button" onclick="quickAddPresetShop('玉ねぎ', 3, '個', '常温', '根菜')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🧅 玉ねぎ</button>
+          <button type="button" onclick="quickAddPresetShop('にんじん', 2, '本', '野菜室', '根菜')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🥕 にんじん</button>
+          <button type="button" onclick="quickAddPresetShop('鶏もも肉', 300, 'g', '冷蔵', '鶏肉')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🍗 鶏もも肉</button>
+          <button type="button" onclick="quickAddPresetShop('豚こま切れ肉', 250, 'g', '冷蔵', '豚肉')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🥩 豚こま</button>
+          <button type="button" onclick="quickAddPresetShop('納豆（糸引き）', 1, 'パック', '冷蔵', '大豆・豆腐・納豆')" class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">+ 🫙 納豆</button>
         </div>
       </div>
 
-      <div id="shopping-list-container" class="space-y-2.5"></div>
+      <!-- 買い物アクションバー（売り場順切替＆チェック一括在庫移動） -->
+      <div id="shopping-action-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-white px-3.5 py-2.5 rounded-2xl border border-slate-200 shadow-sm">
+        <button type="button" id="btn-toggle-shop-aisle" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center gap-1.5 transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span id="shop-aisle-label">売り場順でグループ表示</span>
+        </button>
+
+        <button type="button" id="btn-bulk-move-checked" class="hidden px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow flex items-center gap-1.5 transition">
+          <i data-lucide="check-square" class="w-3.5 h-3.5"></i>
+          <span id="bulk-checked-count-text">チェックした0品をまとめて在庫へ</span>
+        </button>
+      </div>
+
+      <div id="shopping-list-container" class="space-y-3"></div>
     </section>
 
     <!-- 4. ローカル献立マッチング提案・保存タブ -->
@@ -433,11 +496,11 @@
       <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
         <div>
           <h2 class="font-bold text-base text-slate-900 flex items-center gap-2">
-            <i data-lucide="utensils-crossed" class="w-5 h-5 text-amber-500"></i>
+            <i data-lucide="utensils-crossed" class="w-5 h-5 text-rose-500"></i>
             冷蔵庫の在庫マッチング献立提案
           </h2>
           <p class="text-xs text-slate-500 mt-1">
-            期限が近い食材や開封済み食材を優先して使い切るレシピを、今の気分に合わせて瞬時に提案します。
+            期限が近い食材や開封済み食材を優先して使い切るレシピを提案。不足分の買い物追加や調理後の在庫一括消費もワンタップです。
           </p>
         </div>
 
@@ -456,12 +519,12 @@
           </button>
         </div>
 
-        <div id="generated-recipe-card" class="hidden p-4 rounded-2xl bg-gradient-to-br from-amber-50/70 to-orange-50/50 border border-amber-200 space-y-3"></div>
+        <div id="generated-recipe-card" class="hidden p-4 rounded-2xl bg-gradient-to-br from-rose-50/70 to-amber-50/50 border border-rose-200 space-y-3"></div>
       </div>
 
       <div class="space-y-3">
         <h3 class="font-bold text-sm text-slate-700 flex items-center gap-1.5 px-1">
-          <i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i>
+          <i data-lucide="book-open" class="w-4 h-4 text-rose-600"></i>
           保存済みレシピブック（<span id="saved-recipe-count">0</span>件）
         </h3>
         <div id="saved-recipes-container" class="space-y-3"></div>
@@ -470,24 +533,24 @@
 
   </main>
 
-  <!-- ==================== スマホ用下部固定ナビゲーションバー（付箋風カラー区切り） ==================== -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] pb-safe px-1.5 pt-1.5">
-    <div class="grid grid-cols-4 gap-1.5 h-14">
-      <button data-tab="inventory" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold relative transition-all">
+  <!-- ==================== スマホ用下部固定ナビゲーションバー（付箋インデックス風） ==================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-100/95 backdrop-blur border-t border-slate-300 shadow-[0_-4px_14px_rgba(0,0,0,0.08)] pb-safe px-1.5 pt-1.5">
+    <div class="grid grid-cols-4 gap-1.5 h-16">
+      <button data-tab="inventory" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-black relative transition-all">
         <i data-lucide="refrigerator" class="w-5 h-5"></i>
         <span class="text-[11px]">在庫</span>
-        <span class="badge-inv-count absolute top-1 right-2.5 text-[10px] font-black px-1.5 rounded-full">0</span>
+        <span class="badge-inv-count absolute top-1 right-2.5 text-[10px] font-black bg-white/95 text-emerald-800 px-1.5 rounded-full shadow-xs">0</span>
       </button>
-      <button data-tab="register" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold transition-all">
+      <button data-tab="register" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-black transition-all">
         <i data-lucide="plus-circle" class="w-5 h-5"></i>
         <span class="text-[11px]">登録</span>
       </button>
-      <button data-tab="shopping" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold relative transition-all">
+      <button data-tab="shopping" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-black relative transition-all">
         <i data-lucide="shopping-cart" class="w-5 h-5"></i>
         <span class="text-[11px]">買い物</span>
-        <span class="badge-shop-count absolute top-1 right-2.5 text-[10px] font-black px-1.5 rounded-full">0</span>
+        <span class="badge-shop-count absolute top-1 right-2.5 text-[10px] font-black bg-white/95 text-amber-800 px-1.5 rounded-full shadow-xs">0</span>
       </button>
-      <button data-tab="recipe" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-bold transition-all">
+      <button data-tab="recipe" class="nav-tab-mobile flex flex-col items-center justify-center gap-0.5 rounded-t-xl border-x border-t font-black transition-all">
         <i data-lucide="chef-hat" class="w-5 h-5"></i>
         <span class="text-[11px]">献立</span>
       </button>
@@ -554,31 +617,65 @@
           <input type="date" id="move-expiry" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm" />
         </div>
       </div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="setDatePreset('move-expiry', 3)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+3日</button>
+        <button type="button" onclick="setDatePreset('move-expiry', 7)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+1週間</button>
+        <button type="button" onclick="setDatePreset('move-expiry', 14)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+2週間</button>
+        <button type="button" onclick="setDatePreset('move-expiry', 30)" class="flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+1ヶ月</button>
+      </div>
       <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">
         在庫リストへ追加する
       </button>
     </form>
   </div>
 
-  <!-- ==================== データ管理・バックアップモーダル ==================== -->
+  <!-- ==================== データ管理・共有・通知モーダル ==================== -->
   <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
           <i data-lucide="database" class="w-4 h-4 text-emerald-600"></i>
-          データ管理・スマホ/PC共有
+          データ管理・家族共有・カレンダー通知
         </h3>
         <button onclick="closeSettingsModal()" class="p-1.5 text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
-      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-900 space-y-1">
-        <div class="font-bold">📱 スマホのホーム画面に追加して使えます</div>
-        <p class="text-[11px] text-emerald-800">iPhoneはSafariの共有ボタンから「ホーム画面に追加」、AndroidはChromeメニューから「アプリをインストール」を選ぶと専用アプリのように起動できます。</p>
+      <!-- カレンダー通知連携 (.ics) -->
+      <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-rose-900 flex items-center gap-1.5">
+          <i data-lucide="calendar-bell" class="w-4 h-4 text-rose-600"></i>
+          <span>🔔 スマホ標準カレンダーに賞味・消費期限を通知登録</span>
+        </div>
+        <p class="text-[11px] text-rose-800">
+          期限が7日以内の食材をカレンダー予定（.ics）として書き出し、iPhone/Androidの標準カレンダーに通知アラーム付きで一括登録できます。
+        </p>
+        <button type="button" onclick="exportExpiringCalendarIcs()" class="w-full py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>期限が近い食材をカレンダーへ登録（.ics）</span>
+        </button>
       </div>
 
-      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
-        <div class="text-xs font-bold text-slate-900">💾 バックアップ / スマホ・PC間のデータ引き継ぎ</div>
-        <p class="text-[11px] text-slate-600">スマホとパソコン間で在庫データを移したり、家族に共有するときはJSONファイルで書き出し・読み込みができます。</p>
+      <!-- LINE・テキストでの簡易共有コード -->
+      <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 space-y-2.5">
+        <div class="text-xs font-bold text-sky-900">💬 LINEやメモで家族と共有（テキスト同期）</div>
+        <p class="text-[11px] text-sky-800">
+          現在の在庫と買い物リストを1本の共有コードにまとめます。LINEで家族に送り、下の枠に貼り付けて「コードから復元」を押すだけで同期できます。
+        </p>
+        <button type="button" onclick="copyShareCodeToClipboard()" class="w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>共有コードをコピー（LINE等に貼付用）</span>
+        </button>
+        <div class="flex gap-2">
+          <input type="text" id="share-code-paste-input" placeholder="受け取った共有コードをここに貼り付け..." class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-sky-300 bg-white text-xs" />
+          <button type="button" onclick="importFromShareCode()" class="shrink-0 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">
+            コードから復元
+          </button>
+        </div>
+      </div>
+
+      <!-- JSONファイルバックアップ -->
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2">
+        <div class="text-xs font-bold text-slate-900">💾 JSONファイルバックアップ</div>
         <div class="flex gap-2">
           <button onclick="exportBackupJson()" class="flex-1 py-2.5 px-3 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-xs font-bold flex items-center justify-center gap-1">
             <i data-lucide="download" class="w-3.5 h-3.5"></i> ファイル保存

@@ -1,4 +1,4 @@
-// app.js — スマート冷蔵庫マネージャー メインロジック
+// app.js — スマート冷蔵庫マネージャー メインロジック（全機能統合版）
 // ※ 食材マスター (DEFAULT_MASTER_FOODS / MASTER_CATEGORIES) と献立データ (LOCAL_RECIPE_BOOK) は food_data.js から読み込みます
 
 const STORAGE_KEYS = {
@@ -7,7 +7,8 @@ const STORAGE_KEYS = {
   RECIPES: 'sfm_local_recipes_v1',
   SETTINGS: 'sfm_local_settings_v1',
   BARCODE_CACHE: 'sfm_local_barcode_cache_v1',
-  CUSTOM_MASTER: 'sfm_local_custom_master_v1'
+  CUSTOM_MASTER: 'sfm_local_custom_master_v1',
+  STAPLE_FAVS: 'sfm_local_staple_favs_v1'
 };
 
 // タブごとの付箋カラーテーマ（選択中＝濃い色＋立体 / 未選択＝淡い色）
@@ -46,7 +47,8 @@ const CHARACTERS = {
       recipeProposed: (title, matched) => matched.length > 0
         ? `ほっほっほ！在庫の「${matched.join('・')}」を活かせる「${title}」はどうじゃ？`
         : `常備食材で作れる「${title}」をおすすめするぞ！`,
-      recipeSaved: (title) => `「${title}」をレシピ帳に書き留めておいたぞ！`
+      recipeSaved: (title) => `「${title}」をレシピ帳に書き留めておいたぞ！`,
+      cooked: (title, count) => `「${title}」を作ったか！使った${count}品の在庫を自動で減らしておいたぞ！`
     }
   },
   prof: {
@@ -64,7 +66,8 @@ const CHARACTERS = {
       recipeProposed: (title, matched) => matched.length > 0
         ? `在庫の「${matched.join('・')}」との適合率が最も高い「${title}」を算出したである。`
         : `標準レシピデータより「${title}」を選定したである。`,
-      recipeSaved: (title) => `「${title}」の調理プロトコルをアーカイブに保存したである。`
+      recipeSaved: (title) => `「${title}」の調理プロトコルをアーカイブに保存したである。`,
+      cooked: (title, count) => `「${title}」の調理完了を確認。該当食材${count}件の在庫を引き落としたである。`
     }
   },
   merchant: {
@@ -82,7 +85,8 @@ const CHARACTERS = {
       recipeProposed: (title, matched) => matched.length > 0
         ? `お得情報！在庫の「${matched.join('・')}」を使い切れる「${title}」がおすすめですよ！`
         : `手軽に作れる「${title}」はいかがですかですよ！`,
-      recipeSaved: (title) => `「${title}」をお気に入り帳にメモしましたですよ！`
+      recipeSaved: (title) => `「${title}」をお気に入り帳にメモしましたですよ！`,
+      cooked: (title, count) => `ごちそうさまです！「${title}」で使った${count}品分の在庫をまとめて差し引きましたですよ！`
     }
   }
 };
@@ -94,6 +98,7 @@ let state = {
   recipes: [],
   barcodeCache: {},
   customMaster: [],
+  stapleFavs: [], // ⭐常備品リスト（在庫ゼロ検知用）
   settings: {
     character: 'elder',
     ttsEnabled: true,
@@ -107,6 +112,8 @@ let state = {
     invSearchQuery: '',
     masterCatFilter: 'ALL',
     viewMode: 'list',
+    groupShopByAisle: false,
+    checkedShopIds: new Set(),
     extractedItems: [],
     lastGeneratedRecipe: null,
     lastRecipeIndex: -1,
@@ -125,6 +132,14 @@ const addDaysStr = (days) => {
   return d.toISOString().split('T')[0];
 };
 
+function setDatePreset(inputId, days) {
+  const el = document.getElementById(inputId);
+  if (el) {
+    el.value = addDaysStr(days);
+    showToast(`期限日を「${el.value}（+${days}日）」に設定しました`);
+  }
+}
+
 const getDaysDiff = (expiryStr) => {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -135,13 +150,29 @@ const getDaysDiff = (expiryStr) => {
 
 const roundQty = (num) => Math.round(num * 1000) / 1000;
 
+function syncStapleFavsFromInventory() {
+  state.inventory.forEach(item => {
+    if (item.fav && !state.stapleFavs.some(s => s.name === item.name)) {
+      state.stapleFavs.push({
+        name: item.name,
+        qty: item.qty,
+        unit: item.unit,
+        storage: item.storage,
+        category: item.category || 'その他'
+      });
+    }
+  });
+}
+
 function saveAll() {
+  syncStapleFavsFromInventory();
   localStorage.setItem(STORAGE_KEYS.INVENTORY, JSON.stringify(state.inventory));
   localStorage.setItem(STORAGE_KEYS.SHOPPING, JSON.stringify(state.shopping));
   localStorage.setItem(STORAGE_KEYS.RECIPES, JSON.stringify(state.recipes));
   localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
   localStorage.setItem(STORAGE_KEYS.BARCODE_CACHE, JSON.stringify(state.barcodeCache));
   localStorage.setItem(STORAGE_KEYS.CUSTOM_MASTER, JSON.stringify(state.customMaster));
+  localStorage.setItem(STORAGE_KEYS.STAPLE_FAVS, JSON.stringify(state.stapleFavs));
 }
 
 function loadAll() {
@@ -152,10 +183,12 @@ function loadAll() {
     const set = JSON.parse(localStorage.getItem(STORAGE_KEYS.SETTINGS));
     const bc = JSON.parse(localStorage.getItem(STORAGE_KEYS.BARCODE_CACHE));
     const cm = JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_MASTER));
+    const sf = JSON.parse(localStorage.getItem(STORAGE_KEYS.STAPLE_FAVS));
 
     if (set) state.settings = { ...state.settings, ...set };
     if (bc && typeof bc === 'object') state.barcodeCache = bc;
     if (Array.isArray(cm)) state.customMaster = cm;
+    if (Array.isArray(sf)) state.stapleFavs = sf;
     if (Array.isArray(inv)) {
       state.inventory = inv;
     } else {
@@ -163,6 +196,7 @@ function loadAll() {
     }
     if (Array.isArray(shop)) state.shopping = shop;
     if (Array.isArray(rec)) state.recipes = rec;
+    syncStapleFavsFromInventory();
   } catch (e) {
     seedDemoData();
   }
@@ -179,7 +213,13 @@ function seedDemoData() {
     { id: uid(), name: '冷凍うどん', category: '冷凍食品', storage: '冷凍', qty: 3, unit: '個', expiry: addDaysStr(30), expiryType: 'best_before', opened: false, fav: false }
   ];
   state.shopping = [
-    { id: uid(), name: '玉ねぎ', qty: 3, unit: '個', storage: '常温', reason: '手動追加' }
+    { id: uid(), name: '玉ねぎ', qty: 3, unit: '個', storage: '常温', category: '根菜', reason: '手動追加' }
+  ];
+  state.stapleFavs = [
+    { name: '鶏もも肉', qty: 300, unit: 'g', storage: '冷蔵', category: '鶏肉' },
+    { name: '牛乳', qty: 1000, unit: 'ml', storage: '冷蔵', category: '乳製品' },
+    { name: '鶏卵（Mサイズ）', qty: 10, unit: '個', storage: '冷蔵', category: '卵' },
+    { name: '納豆（糸引き）', qty: 1, unit: 'パック', storage: '冷蔵', category: '大豆・豆腐・納豆' }
   ];
   saveAll();
 }
@@ -293,7 +333,54 @@ function renderHeader() {
   document.querySelectorAll('.badge-shop-count').forEach(el => el.textContent = state.shopping.length);
 }
 
+// ① 「今日使うべき食材」救出優先バナー＆②「常備品切れ」アラート描画
+function renderInventoryBanners() {
+  const urgentBanner = document.getElementById('urgent-rescue-banner');
+  const urgentList = document.getElementById('urgent-rescue-list');
+  const urgentItems = state.inventory
+    .filter(item => getDaysDiff(item.expiry) <= 1)
+    .sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+
+  if (urgentItems.length > 0 && urgentBanner && urgentList) {
+    urgentList.innerHTML = urgentItems.map(item => {
+      const diff = getDaysDiff(item.expiry);
+      const tag = diff < 0 ? '期限切れ' : (diff === 0 ? '今日まで' : '明日まで');
+      const badgeCls = diff < 0 ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white';
+      return `
+        <button type="button" onclick="openConsumeModal('${item.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-rose-200 text-xs font-bold text-slate-800 shadow-2xs transition">
+          <span class="text-[10px] font-black px-1.5 py-0.2 rounded ${badgeCls}">${tag}</span>
+          <span>${item.name}（${item.qty}${item.unit}）</span>
+        </button>
+      `;
+    }).join('');
+    urgentBanner.classList.remove('hidden');
+  } else if (urgentBanner) {
+    urgentBanner.classList.add('hidden');
+  }
+
+  // 常備品（⭐お気に入り履歴）が現在庫に0個のものを検知
+  const stapleBanner = document.getElementById('out-of-stock-staples-banner');
+  const stapleList = document.getElementById('out-of-stock-staples-list');
+  const invNames = new Set(state.inventory.map(i => i.name));
+  const shopNames = new Set(state.shopping.map(s => s.name));
+  const missingStaples = state.stapleFavs.filter(s => !invNames.has(s.name) && !shopNames.has(s.name));
+
+  if (missingStaples.length > 0 && stapleBanner && stapleList) {
+    stapleList.innerHTML = missingStaples.map(s => `
+      <button type="button" onclick="quickAddPresetShop('${s.name.replace(/'/g, "\\'")}', ${s.qty || 1}, '${s.unit || '個'}', '${s.storage || '冷蔵'}', '${s.category || 'その他'}')"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-amber-100 border border-amber-300 text-xs font-bold text-amber-900 shadow-2xs transition">
+        <span>+ 🛒 ${s.name}</span>
+      </button>
+    `).join('');
+    stapleBanner.classList.remove('hidden');
+  } else if (stapleBanner) {
+    stapleBanner.classList.add('hidden');
+  }
+}
+
 function renderInventory() {
+  renderInventoryBanners();
+
   const container = document.getElementById('inventory-container');
   let items = [...state.inventory];
 
@@ -356,7 +443,7 @@ function renderInventory() {
       <div class="${cardColor} border rounded-2xl p-3.5 shadow-sm transition flex ${isGrid ? 'flex-col justify-between gap-2.5' : 'flex-col sm:flex-row sm:items-center justify-between gap-3'}">
         <div class="space-y-1.5">
           <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="toggleFav('${item.id}')" class="text-base leading-none hover:scale-110 transition">
+            <button onclick="toggleFav('${item.id}')" class="text-base leading-none hover:scale-110 transition" title="お気に入り（常備品）切替">
               ${item.fav ? '⭐' : '☆'}
             </button>
             <span class="font-bold text-slate-900 ${isGrid ? 'text-sm' : 'text-base'}">${item.name}</span>
@@ -467,32 +554,116 @@ function renderMasterFoods() {
   `).join('');
 }
 
+// --- 買い物リスト描画（チェックボックス一括移動＆売り場順グループ対応） ---
+function getShopAisleLabel(item) {
+  const cat = item.category || '';
+  if (cat.includes('野菜') || cat.includes('根菜') || cat.includes('きのこ') || cat.includes('果物') || item.storage === '野菜室') {
+    return '🥬 青果コーナー（野菜・果物）';
+  }
+  if (cat.includes('肉') || cat.includes('魚') || cat.includes('ハム')) {
+    return '🥩 精肉・鮮魚コーナー';
+  }
+  if (cat.includes('乳製品') || cat.includes('卵') || cat.includes('豆腐') || cat.includes('納豆') || item.storage === '冷蔵') {
+    return '🥛 日配・冷蔵コーナー（卵・乳製品・豆腐）';
+  }
+  if (item.storage === '冷凍' || cat.includes('冷凍')) {
+    return '🧊 冷凍食品コーナー';
+  }
+  return '📦 常温・調味料・パン・飲料コーナー';
+}
+
+function toggleShopItemCheck(id) {
+  if (state.ui.checkedShopIds.has(id)) {
+    state.ui.checkedShopIds.delete(id);
+  } else {
+    state.ui.checkedShopIds.add(id);
+  }
+  renderShopping();
+}
+
 function renderShopping() {
   const container = document.getElementById('shopping-list-container');
+  const actionBar = document.getElementById('shopping-action-bar');
+  const bulkBtn = document.getElementById('btn-bulk-move-checked');
+  const bulkText = document.getElementById('bulk-checked-count-text');
+  const aisleLabel = document.getElementById('shop-aisle-label');
+
+  // 存在しないIDをクリーンアップ
+  const validIds = new Set(state.shopping.map(s => s.id));
+  for (const id of Array.from(state.ui.checkedShopIds)) {
+    if (!validIds.has(id)) state.ui.checkedShopIds.delete(id);
+  }
+
   if (state.shopping.length === 0) {
+    if (actionBar) actionBar.classList.add('hidden');
     container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">買い物リストは空です。上の検索窓や定番ボタンから追加できます。</div>';
     return;
   }
-  container.innerHTML = state.shopping.map(item => `
-    <div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div class="font-bold text-sm text-slate-900 truncate">${item.name}</div>
-        <div class="text-xs text-slate-500">目安: ${item.qty || 1}${item.unit || '個'} ・ <span class="text-amber-600 font-medium">${item.reason || 'リスト追加'}</span></div>
+
+  if (actionBar) actionBar.classList.remove('hidden');
+  if (aisleLabel) {
+    aisleLabel.textContent = state.ui.groupShopByAisle ? '売り場順で表示中（ON）' : '売り場順でグループ表示';
+  }
+
+  const checkedCount = state.ui.checkedShopIds.size;
+  if (bulkBtn && bulkText) {
+    if (checkedCount > 0) {
+      bulkBtn.classList.remove('hidden');
+      bulkText.textContent = `チェックした${checkedCount}品をまとめて在庫へ`;
+    } else {
+      bulkBtn.classList.add('hidden');
+    }
+  }
+
+  const renderRow = (item) => {
+    const isChecked = state.ui.checkedShopIds.has(item.id);
+    return `
+      <div class="bg-white border ${isChecked ? 'border-emerald-400 bg-emerald-50/40' : 'border-slate-200'} rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-2.5 transition">
+        <label class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer select-none">
+          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleShopItemCheck('${item.id}')" class="w-5 h-5 rounded accent-emerald-600 shrink-0 cursor-pointer" />
+          <div class="min-w-0">
+            <div class="font-bold text-sm ${isChecked ? 'line-through text-slate-400' : 'text-slate-900'} truncate">${item.name}</div>
+            <div class="text-xs text-slate-500">目安: ${item.qty || 1}${item.unit || '個'} ・ <span class="text-amber-600 font-medium">${item.reason || 'リスト追加'}</span></div>
+          </div>
+        </label>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="openMoveToInvModal('${item.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1">
+            <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
+            <span>在庫へ</span>
+          </button>
+          <button onclick="deleteShopping('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button onclick="openMoveToInvModal('${item.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1">
-          <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>
-          <span>在庫へ</span>
-        </button>
-        <button onclick="deleteShopping('${item.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50">
-          <i data-lucide="trash-2" class="w-4 h-4"></i>
-        </button>
+    `;
+  };
+
+  if (state.ui.groupShopByAisle) {
+    const groups = new Map();
+    state.shopping.forEach(item => {
+      const aisle = getShopAisleLabel(item);
+      if (!groups.has(aisle)) groups.set(aisle, []);
+      groups.get(aisle).push(item);
+    });
+
+    container.innerHTML = Array.from(groups.entries()).map(([aisle, list]) => `
+      <div class="space-y-2">
+        <div class="text-xs font-black text-slate-600 px-1 pt-1 flex items-center justify-between">
+          <span>${aisle}</span>
+          <span class="text-[11px] text-slate-400">${list.length}品</span>
+        </div>
+        <div class="space-y-2">${list.map(renderRow).join('')}</div>
       </div>
-    </div>
-  `).join('');
+    `).join('');
+  } else {
+    container.innerHTML = state.shopping.map(renderRow).join('');
+  }
+
   lucide.createIcons();
 }
 
+// --- 保存済みレシピ描画（一括調理消費ボタン付き） ---
 function renderSavedRecipes() {
   document.getElementById('saved-recipe-count').textContent = state.recipes.length;
   const container = document.getElementById('saved-recipes-container');
@@ -500,8 +671,8 @@ function renderSavedRecipes() {
     container.innerHTML = '<div class="bg-white rounded-2xl border border-slate-200 p-6 text-center text-xs text-slate-400">まだ保存されたレシピはありません。</div>';
     return;
   }
-  container.innerHTML = state.recipes.map(r => `
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2">
+  container.innerHTML = state.recipes.map((r, idx) => `
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
       <div class="flex items-start justify-between gap-2">
         <div>
           <div class="flex items-center gap-2">
@@ -510,7 +681,12 @@ function renderSavedRecipes() {
           </div>
           <h4 class="font-bold text-base text-slate-900 mt-1">${r.title}</h4>
         </div>
-        <button onclick="deleteSavedRecipe('${r.id}')" class="p-2 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="cookSavedRecipe(${idx})" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm flex items-center gap-1">
+            <span>🍳 作る（在庫消費）</span>
+          </button>
+          <button onclick="deleteSavedRecipe('${r.id}')" class="p-2 text-slate-400 hover:text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
       </div>
       <p class="text-xs text-slate-600"><strong>材料目安:</strong> ${r.usedIngredients}</p>
       <div class="text-xs text-slate-700 whitespace-pre-line bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">${r.steps}</div>
@@ -534,6 +710,9 @@ function toggleFav(id) {
   const item = state.inventory.find(i => i.id === id);
   if (!item) return;
   item.fav = !item.fav;
+  if (!item.fav) {
+    state.stapleFavs = state.stapleFavs.filter(s => s.name !== item.name);
+  }
   saveAll();
   renderInventory();
 }
@@ -566,7 +745,7 @@ function deleteInventory(id) {
   renderAll();
 }
 
-function consumeAmount(id, amountToSubtract) {
+function consumeAmount(id, amountToSubtract, silent = false) {
   const idx = state.inventory.findIndex(i => i.id === id);
   if (idx === -1) return;
   const item = state.inventory[idx];
@@ -575,24 +754,31 @@ function consumeAmount(id, amountToSubtract) {
 
   if (nextQty <= 0) {
     state.inventory.splice(idx, 1);
-    state.shopping.unshift({
-      id: uid(),
-      name: item.name,
-      qty: 1,
-      unit: item.unit,
-      storage: item.storage,
-      reason: '使い切り自動補充'
-    });
+    if (!state.shopping.some(s => s.name === item.name)) {
+      state.shopping.unshift({
+        id: uid(),
+        name: item.name,
+        qty: 1,
+        unit: item.unit,
+        storage: item.storage,
+        category: item.category || 'その他',
+        reason: '使い切り自動補充'
+      });
+    }
     saveAll();
-    renderAll();
-    const msg = char.phrases.depleted(item.name);
-    speak(msg);
-    showToast(`「${item.name}」を使い切ったため買い物リストへ移動しました`);
+    if (!silent) {
+      renderAll();
+      const msg = char.phrases.depleted(item.name);
+      speak(msg);
+      showToast(`「${item.name}」を使い切ったため買い物リストへ移動しました`);
+    }
   } else {
     item.qty = nextQty;
     saveAll();
-    renderAll();
-    showToast(`${item.name}を消費しました（残り ${nextQty}${item.unit}）`);
+    if (!silent) {
+      renderAll();
+      showToast(`${item.name}を消費しました（残り ${nextQty}${item.unit}）`);
+    }
   }
 }
 
@@ -960,6 +1146,7 @@ document.getElementById('btn-bc-to-shopping').addEventListener('click', () => {
     qty: parseFloat(document.getElementById('bc-qty').value) || 1,
     unit: document.getElementById('bc-unit').value,
     storage: document.getElementById('bc-storage').value,
+    category: 'その他',
     reason: 'バーコードから追加'
   });
   saveAll();
@@ -984,7 +1171,7 @@ function addFromMaster(idx, target) {
     showToast(`「${f.name}」を在庫に追加しました`);
   } else {
     state.shopping.unshift({
-      id: uid(), name: f.name, qty: f.qty, unit: f.unit, storage: f.storage, reason: 'マスター検索から追加'
+      id: uid(), name: f.name, qty: f.qty, unit: f.unit, storage: f.storage, category: f.category, reason: 'マスター検索から追加'
     });
     saveAll();
     renderAll();
@@ -1152,7 +1339,7 @@ function updateShopSuggestions() {
   }
 
   list.innerHTML = matches.map(f => `
-    <button type="button" onclick="quickAddPresetShop('${f.name.replace(/'/g, "\\'")}', ${f.qty}, '${f.unit}', '${f.storage}')"
+    <button type="button" onclick="quickAddPresetShop('${f.name.replace(/'/g, "\\'")}', ${f.qty}, '${f.unit}', '${f.storage}', '${f.category || 'その他'}')"
       class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200 text-left transition">
       <span class="text-xs font-bold text-slate-800 truncate">${f.icon || '🛒'} ${f.name}</span>
       <span class="shrink-0 text-[11px] font-bold text-amber-700 bg-white px-2 py-0.5 rounded-lg border border-amber-200">+ ${f.qty}${f.unit}</span>
@@ -1162,13 +1349,14 @@ function updateShopSuggestions() {
   box.classList.remove('hidden');
 }
 
-function quickAddPresetShop(name, qty = 1, unit = '個', storage = '冷蔵') {
+function quickAddPresetShop(name, qty = 1, unit = '個', storage = '冷蔵', category = 'その他') {
   state.shopping.unshift({
     id: uid(),
     name,
     qty,
     unit,
     storage,
+    category,
     reason: '候補から追加'
   });
   const input = document.getElementById('shop-quick-name');
@@ -1194,7 +1382,6 @@ document.getElementById('shop-quick-add-btn').addEventListener('click', () => {
   const val = input.value.trim();
   if (!val) return;
 
-  // マスターに完全一致または先頭一致があれば単位・保管場所を自動補完
   const exact = getAllMasterFoods().find(f => f.name === val);
   state.shopping.unshift({
     id: uid(),
@@ -1202,6 +1389,7 @@ document.getElementById('shop-quick-add-btn').addEventListener('click', () => {
     qty: exact ? exact.qty : 1,
     unit: exact ? exact.unit : '個',
     storage: exact ? exact.storage : '冷蔵',
+    category: exact ? exact.category : 'その他',
     reason: 'リスト追加'
   });
   input.value = '';
@@ -1211,8 +1399,48 @@ document.getElementById('shop-quick-add-btn').addEventListener('click', () => {
   showToast(`「${val}」を買い物リストに追加しました`);
 });
 
+// 売り場順表示切替
+document.getElementById('btn-toggle-shop-aisle').addEventListener('click', () => {
+  state.ui.groupShopByAisle = !state.ui.groupShopByAisle;
+  renderShopping();
+});
+
+// チェックした商品をまとめて在庫へ一括移動
+document.getElementById('btn-bulk-move-checked').addEventListener('click', () => {
+  const ids = Array.from(state.ui.checkedShopIds);
+  if (ids.length === 0) return;
+
+  const allMasters = getAllMasterFoods();
+  let movedCount = 0;
+
+  ids.forEach(id => {
+    const item = state.shopping.find(s => s.id === id);
+    if (!item) return;
+    const masterHit = allMasters.find(f => f.name === item.name);
+    addInventoryItem({
+      name: item.name,
+      category: item.category || (masterHit ? masterHit.category : 'その他'),
+      qty: item.qty || 1,
+      unit: item.unit || '個',
+      storage: item.storage || (masterHit ? masterHit.storage : '冷蔵'),
+      expiry: addDaysStr(masterHit ? masterHit.days : 7),
+      expiryType: masterHit ? (masterHit.expiryType || 'best_before') : 'best_before'
+    }, false);
+    movedCount++;
+  });
+
+  state.shopping = state.shopping.filter(s => !state.ui.checkedShopIds.has(s.id));
+  state.ui.checkedShopIds.clear();
+  saveAll();
+  renderAll();
+  const char = CHARACTERS[state.settings.character];
+  speak(char.phrases.added(`${movedCount}品の買い物食材`));
+  showToast(`チェックした${movedCount}品をまとめて在庫へ移動しました！`);
+});
+
 function deleteShopping(id) {
   state.shopping = state.shopping.filter(s => s.id !== id);
+  state.ui.checkedShopIds.delete(id);
   saveAll();
   renderAll();
 }
@@ -1247,6 +1475,7 @@ document.getElementById('move-to-inv-form').addEventListener('submit', (e) => {
     expiry: document.getElementById('move-expiry').value
   });
   state.shopping = state.shopping.filter(s => s.id !== shopId);
+  state.ui.checkedShopIds.delete(shopId);
   saveAll();
   renderAll();
   closeMoveModal();
@@ -1255,7 +1484,7 @@ document.getElementById('move-to-inv-form').addEventListener('submit', (e) => {
   showToast(`「${name}」を在庫へ移動しました`);
 });
 
-// --- ローカル在庫マッチング献立エンジン ---
+// --- ローカル在庫マッチング献立エンジン（不足買い足し提案＆一括調理消費） ---
 function proposeLocalRecipe(mood) {
   const candidates = (typeof LOCAL_RECIPE_BOOK !== 'undefined' ? LOCAL_RECIPE_BOOK : [])
     .map((r, idx) => ({ ...r, idx }))
@@ -1266,20 +1495,25 @@ function proposeLocalRecipe(mood) {
   const scored = candidates.map(recipe => {
     let score = 0;
     const matchedFoods = [];
+    const missingKeywords = [];
 
-    state.inventory.forEach(inv => {
-      const isMatch = recipe.keywords.some(kw => inv.name.includes(kw));
-      if (isMatch) {
-        const diff = getDaysDiff(inv.expiry);
-        const urgencyBonus = diff <= 2 ? 15 : (diff <= 5 ? 8 : 3);
-        const openedBonus = inv.opened ? 6 : 0;
-        score += 10 + urgencyBonus + openedBonus;
-        if (!matchedFoods.includes(inv.name)) matchedFoods.push(inv.name);
+    recipe.keywords.forEach(kw => {
+      const hitInvs = state.inventory.filter(inv => inv.name.includes(kw));
+      if (hitInvs.length > 0) {
+        hitInvs.forEach(inv => {
+          const diff = getDaysDiff(inv.expiry);
+          const urgencyBonus = diff <= 2 ? 15 : (diff <= 5 ? 8 : 3);
+          const openedBonus = inv.opened ? 6 : 0;
+          score += 10 + urgencyBonus + openedBonus;
+          if (!matchedFoods.includes(inv.name)) matchedFoods.push(inv.name);
+        });
+      } else {
+        missingKeywords.push(kw);
       }
     });
 
     if (recipe.idx === state.ui.lastRecipeIndex) score -= 5;
-    return { ...recipe, score, matchedFoods };
+    return { ...recipe, score, matchedFoods, missingKeywords };
   });
 
   scored.sort((a, b) => b.score - a.score);
@@ -1292,14 +1526,27 @@ function proposeLocalRecipe(mood) {
   state.ui.lastGeneratedRecipe = {
     title: chosen.title,
     mood,
+    keywords: chosen.keywords,
     usedIngredients: chosen.ingredientsText,
-    steps: chosen.steps
+    steps: chosen.steps,
+    missingKeywords: chosen.missingKeywords
   };
 
   const cardEl = document.getElementById('generated-recipe-card');
   const matchedBadge = chosen.matchedFoods.length > 0
-    ? `<div class="text-xs text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg inline-block font-bold">✨ 活用できる手持ち在庫: ${chosen.matchedFoods.join('、')}</div>`
+    ? `<div class="text-xs text-emerald-800 bg-emerald-100/80 px-2.5 py-1 rounded-lg inline-block font-bold">✨ 手持ち在庫から活用: ${chosen.matchedFoods.join('、')}</div>`
     : `<div class="text-xs text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg inline-block">定番おすすめレシピ</div>`;
+
+  const missingHtml = chosen.missingKeywords.length > 0
+    ? `
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-amber-900">🛒 あと買い足す材料: ${chosen.missingKeywords.join('・')}</span>
+        <button type="button" onclick="addMissingRecipeKeywordsToShop()" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-2xs">
+          不足分を買い物へ追加
+        </button>
+      </div>
+    `
+    : '';
 
   cardEl.innerHTML = `
     <div class="flex items-start justify-between gap-2">
@@ -1307,12 +1554,18 @@ function proposeLocalRecipe(mood) {
         <span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-500 text-white">${mood}レシピ提案</span>
         <h3 class="font-black text-lg text-slate-900 mt-1">${chosen.title}</h3>
       </div>
-      <button onclick="saveCurrentRecipe()" class="px-3.5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow flex items-center gap-1 shrink-0">
-        <i data-lucide="heart" class="w-3.5 h-3.5"></i>
-        <span>保存</span>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="cookCurrentGeneratedRecipe()" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow flex items-center gap-1">
+          <span>🍳 作る（消費）</span>
+        </button>
+        <button onclick="saveCurrentRecipe()" class="px-3 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow flex items-center gap-1">
+          <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+          <span>保存</span>
+        </button>
+      </div>
     </div>
     ${matchedBadge}
+    ${missingHtml}
     <p class="text-xs font-bold text-emerald-900 bg-white/80 p-2.5 rounded-xl border border-rose-200">
       ${char.avatar} 「${charComment}」
     </p>
@@ -1322,6 +1575,81 @@ function proposeLocalRecipe(mood) {
   cardEl.classList.remove('hidden');
   lucide.createIcons();
   speak(charComment);
+}
+
+// 不足食材を1タップで買い物リストへ送る
+function addMissingRecipeKeywordsToShop() {
+  const r = state.ui.lastGeneratedRecipe;
+  if (!r || !r.missingKeywords || r.missingKeywords.length === 0) return;
+  const allMasters = getAllMasterFoods();
+  let added = 0;
+
+  r.missingKeywords.forEach(kw => {
+    if (state.shopping.some(s => s.name.includes(kw))) return;
+    const hit = allMasters.find(f => f.name.includes(kw) || (f.keywords && f.keywords.includes(kw)));
+    state.shopping.unshift({
+      id: uid(),
+      name: hit ? hit.name : kw,
+      qty: hit ? hit.qty : 1,
+      unit: hit ? hit.unit : '個',
+      storage: hit ? hit.storage : '冷蔵',
+      category: hit ? hit.category : 'その他',
+      reason: `献立「${r.title}」の不足分`
+    });
+    added++;
+  });
+
+  saveAll();
+  renderAll();
+  showToast(added > 0 ? `不足していた${added}品を買い物リストに追加しました！` : 'すでに買い物リストに入っています');
+}
+
+// 献立調理完了による一括在庫引き落とし
+function executeRecipeConsumption(title, keywords, ingredientsText = '') {
+  const searchSource = `${(keywords || []).join(' ')} ${ingredientsText}`;
+  const matchedInvs = state.inventory.filter(inv => {
+    if (keywords && keywords.some(kw => inv.name.includes(kw))) return true;
+    return searchSource.includes(inv.name.replace(/（.*?）/g, ''));
+  });
+
+  if (matchedInvs.length === 0) {
+    alert('このレシピに一致する手持ち在庫が見つかりませんでした。');
+    return;
+  }
+
+  const namesList = matchedInvs.map(i => `・${i.name}（残 ${i.qty}${i.unit}）`).join('\n');
+  if (!confirm(`「${title}」を作って、以下の手持ち食材を1回分まとめて消費しますか？\n\n${namesList}`)) {
+    return;
+  }
+
+  matchedInvs.forEach(inv => {
+    // 単位に応じて自然な1調理分の量を計算（g/mlは半分または目安量、個数系は1単位）
+    let sub = 1;
+    if (inv.unit === 'g') sub = Math.min(inv.qty, 150);
+    else if (inv.unit === 'ml') sub = Math.min(inv.qty, 100);
+    else if (inv.unit === 'kg') sub = Math.min(inv.qty, 0.3);
+    else if (inv.unit === 'L') sub = Math.min(inv.qty, 0.2);
+    else sub = Math.min(inv.qty, 1);
+
+    consumeAmount(inv.id, sub, true);
+  });
+
+  renderAll();
+  const char = CHARACTERS[state.settings.character];
+  speak(char.phrases.cooked(title, matchedInvs.length));
+  showToast(`「${title}」で使用した${matchedInvs.length}品の在庫を一括引き落とししました！`);
+}
+
+function cookCurrentGeneratedRecipe() {
+  const r = state.ui.lastGeneratedRecipe;
+  if (!r) return;
+  executeRecipeConsumption(r.title, r.keywords, r.usedIngredients);
+}
+
+function cookSavedRecipe(idx) {
+  const r = state.recipes[idx];
+  if (!r) return;
+  executeRecipeConsumption(r.title, r.keywords || [], r.usedIngredients);
 }
 
 document.querySelectorAll('.mood-btn').forEach(btn => {
@@ -1336,6 +1664,7 @@ function saveCurrentRecipe() {
     id: uid(),
     title: r.title,
     mood: r.mood,
+    keywords: r.keywords || [],
     usedIngredients: r.usedIngredients,
     steps: r.steps,
     savedAt: today
@@ -1353,16 +1682,130 @@ function deleteSavedRecipe(id) {
   renderSavedRecipes();
 }
 
+// --- カレンダー通知連携（.icsファイル生成・ダウンロード） ---
+function exportExpiringCalendarIcs() {
+  const targets = state.inventory.filter(item => getDaysDiff(item.expiry) <= 7);
+  if (targets.length === 0) {
+    alert('7日以内に期限を迎える食材はありません。');
+    return;
+  }
+
+  const nowStamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const events = targets.map(item => {
+    const ymd = item.expiry.replace(/-/g, '');
+    const typeText = item.expiryType === 'use_by' ? '消費期限' : '賞味期限';
+    return [
+      'BEGIN:VEVENT',
+      `UID:sfm-${item.id}-${ymd}@smartfridge.local`,
+      `DTSTAMP:${nowStamp}`,
+      `DTSTART;VALUE=DATE:${ymd}`,
+      `SUMMARY:【冷蔵庫${typeText}】${item.name}（${item.qty}${item.unit}）`,
+      `DESCRIPTION:保管場所: ${item.storage} / 早めに使い切りましょう！`,
+      'BEGIN:VALARM',
+      'TRIGGER:-PT15H',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${item.name}の${typeText}です`,
+      'END:VALARM',
+      'END:VEVENT'
+    ].join('\r\n');
+  }).join('\r\n');
+
+  const icsContent = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Smart Fridge Manager//JP',
+    'CALSCALE:GREGORIAN',
+    events,
+    'END:VCALENDAR'
+  ].join('\r\n');
+
+  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fridge-expiry-alerts-${new Date().toISOString().split('T')[0]}.ics`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`${targets.length}件の期限予定（.ics）を書き出しました。開くとカレンダーに登録できます`);
+}
+
+// --- LINE・テキスト共有コード（UTF-8 Base64） ---
+function copyShareCodeToClipboard() {
+  const payload = {
+    v: 1,
+    inv: state.inventory.map(i => [i.name, i.category, i.storage, i.qty, i.unit, i.expiry, i.expiryType === 'use_by' ? 1 : 0, i.opened ? 1 : 0, i.fav ? 1 : 0]),
+    shop: state.shopping.map(s => [s.name, s.qty, s.unit, s.storage, s.category || 'その他'])
+  };
+  const jsonStr = JSON.stringify(payload);
+  const encoded = 'SFM1:' + btoa(unescape(encodeURIComponent(jsonStr)));
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(encoded).then(() => {
+      showToast('共有コードをコピーしました！LINE等に貼り付けて送信できます');
+    }).catch(() => {
+      prompt('以下の共有コードをコピーしてください:', encoded);
+    });
+  } else {
+    prompt('以下の共有コードをコピーしてください:', encoded);
+  }
+}
+
+function importFromShareCode() {
+  const input = document.getElementById('share-code-paste-input');
+  const raw = (input?.value || '').trim();
+  if (!raw.startsWith('SFM1:')) {
+    alert('有効な共有コード（SFM1:...）を貼り付けてください。');
+    return;
+  }
+  try {
+    const jsonStr = decodeURIComponent(escape(atob(raw.slice(5))));
+    const data = JSON.parse(jsonStr);
+    if (!Array.isArray(data.inv)) throw new Error('データ形式が不正です');
+
+    state.inventory = data.inv.map(arr => ({
+      id: uid(),
+      name: arr[0],
+      category: arr[1] || 'その他',
+      storage: arr[2] || '冷蔵',
+      qty: Number(arr[3]) || 1,
+      unit: arr[4] || '個',
+      expiry: arr[5] || addDaysStr(5),
+      expiryType: arr[6] === 1 ? 'use_by' : 'best_before',
+      opened: arr[7] === 1,
+      fav: arr[8] === 1
+    }));
+
+    state.shopping = Array.isArray(data.shop) ? data.shop.map(arr => ({
+      id: uid(),
+      name: arr[0],
+      qty: Number(arr[1]) || 1,
+      unit: arr[2] || '個',
+      storage: arr[3] || '冷蔵',
+      category: arr[4] || 'その他',
+      reason: '家族共有から同期'
+    })) : [];
+
+    saveAll();
+    renderAll();
+    input.value = '';
+    closeSettingsModal();
+    showToast('共有コードから在庫と買い物リストを復元しました！');
+  } catch (err) {
+    alert('共有コードの読み込みに失敗しました: ' + err.message);
+  }
+}
+
 // --- バックアップ エクスポート / インポート ---
 function exportBackupJson() {
   const backupData = {
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     inventory: state.inventory,
     shopping: state.shopping,
     recipes: state.recipes,
     barcodeCache: state.barcodeCache,
-    customMaster: state.customMaster
+    customMaster: state.customMaster,
+    stapleFavs: state.stapleFavs
   };
   const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -1387,6 +1830,7 @@ function importBackupJson(event) {
       state.recipes = Array.isArray(data.recipes) ? data.recipes : [];
       if (data.barcodeCache) state.barcodeCache = data.barcodeCache;
       if (Array.isArray(data.customMaster)) state.customMaster = data.customMaster;
+      if (Array.isArray(data.stapleFavs)) state.stapleFavs = data.stapleFavs;
       saveAll();
       renderAll();
       closeSettingsModal();
@@ -1425,8 +1869,8 @@ const TUTORIAL_STEPS = [
   },
   {
     targetId: 'btn-open-settings',
-    title: '③ スマホとパソコンでデータ共有も可能',
-    desc: 'データは端末に自動保存されます。スマホとPCでデータを移したいときは「データ管理」からいつでもバックアップ・復元できます！'
+    title: '③ 家族とLINE共有＆カレンダー通知',
+    desc: '「管理・共有」からLINE用の共有コードをコピーしたり、期限が近い食材をスマホ標準カレンダーに通知登録できます！'
   },
   {
     targetId: 'inv-search-input',
@@ -1539,7 +1983,6 @@ function switchTab(tabName) {
   }
   state.ui.activeTab = tabName;
 
-  // PC上部付箋タブのスタイル更新
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const tabKey = btn.dataset.tab;
     const isAct = tabKey === tabName;
@@ -1547,7 +1990,6 @@ function switchTab(tabName) {
     btn.className = `nav-tab flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-black rounded-t-xl border-x border-t transition-all ${isAct ? theme.active : theme.inactive}`;
   });
 
-  // スマホ下部付箋タブのスタイル更新
   document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
     const tabKey = btn.dataset.tab;
     const isAct = tabKey === tabName;
